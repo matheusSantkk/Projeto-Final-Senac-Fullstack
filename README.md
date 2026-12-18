@@ -1,6 +1,6 @@
 # Projeto Final Senac — Fullstack (CineMax)
 
-Protótipo de site de cinema com catálogo de filmes, escolha de sessão,
+Site de cinema com catálogo de filmes, cadastro/login, escolha de sessão,
 ingressos, assentos, combos e pagamento simulado.
 
 | Pasta | Conteúdo |
@@ -8,7 +8,17 @@ ingressos, assentos, combos e pagamento simulado.
 | [`movies/`](movies/README.md) | Frontend em React + Vite |
 | [`backend/`](backend/README.md) | API REST em Python (Flask), com dados em memória |
 
-## Execução rápida
+## Como rodar
+
+O frontend depende da API; inicie os dois, cada um em um terminal.
+
+Backend (comandos para Windows em `backend/README.md`):
+
+```bash
+python3 -m venv backend/.venv
+backend/.venv/bin/python -m pip install -r backend/requirements.txt
+backend/.venv/bin/python backend/app.py
+```
 
 Frontend:
 
@@ -18,16 +28,8 @@ npm install
 npm run dev
 ```
 
-Backend (opcional; veja `backend/README.md` para Windows):
+Acesse `http://localhost:5173`. O Vite encaminha as chamadas `/api` para a
+API em `http://127.0.0.1:5000`.
 
-```bash
-python3 -m venv backend/.venv
-backend/.venv/bin/python -m pip install -r backend/requirements.txt
-backend/.venv/bin/python backend/app.py
-```
-
-Por padrão o frontend lê o catálogo de `movies/public/api/movies.json`. Para
-usar a API Python, crie `movies/.env.local` com
-`VITE_API_URL=http://127.0.0.1:5000/api`. As demais etapas da reserva
-(login, sessões, pedidos) ainda são demonstrativas no frontend e ficam salvas
-apenas no navegador.
+Os dados (contas, pedidos e assentos ocupados) ficam na memória da API e são
+apagados quando ela é reiniciada. O pagamento é sempre simulado.

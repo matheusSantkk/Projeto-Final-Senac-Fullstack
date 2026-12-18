@@ -1,68 +1,74 @@
-import {
-  formatCurrency,
-  formatDateBr,
-  readReservations,
-} from "../../utils/booking";
+import { useCallback } from "react";
+import { useApiData } from "../../hooks/useApiData";
+import { fetchMyOrders } from "../../services/cinemaService";
+import { formatCurrency, formatDateBr } from "../../utils/booking";
 
-export function ReservationsDialog() {
-  let reservations = [];
-  let loadError = false;
+function OrdersList() {
+  const loadOrders = useCallback((signal) => fetchMyOrders({ signal }), []);
+  const { data: orders, isLoading, error, reload } = useApiData(loadOrders);
 
-  try {
-    reservations = readReservations();
-  } catch {
-    loadError = true;
+  if (isLoading) {
+    return <p role="status">Carregando suas reservas...</p>;
   }
 
-  if (loadError) {
+  if (error) {
     return (
-      <p role="alert">
-        Não foi possível carregar suas reservas salvas. O armazenamento local
-        pode estar indisponível.
-      </p>
+      <div role="alert">
+        <p className="form-error">{error}</p>
+        <button className="button button-outline" type="button" onClick={reload}>
+          Tentar novamente
+        </button>
+      </div>
     );
   }
 
-  if (!reservations.length) {
+  if (!orders.length) {
     return (
-      <>
-        <p>
-          Suas reservas de demonstração aparecerão aqui depois de concluir um
-          pedido.
-        </p>
-        <p className="demo-note">
-          As informações ficam armazenadas apenas neste navegador.
-        </p>
-      </>
+      <p>Suas reservas aparecerão aqui depois de concluir um pedido.</p>
     );
   }
 
   return (
     <>
       <div className="reservation-list" id="reservation-list">
-        {reservations.map((reservation) => {
-          const ticketSummary = reservation.tickets
-            ? `${reservation.tickets.full || 0} inteira(s), ${reservation.tickets.half || 0} meia(s)`
-            : `${reservation.seats.length} ingresso(s)`;
-
+        {orders.map((order) => {
+          const seats = order.tickets.map((ticket) => ticket.seat).join(", ");
           return (
-            <article className="saved-reservation" key={reservation.reference}>
-              <strong>{reservation.movie}</strong>
+            <article className="saved-reservation" key={order.order.id}>
+              <strong>{order.movie.title}</strong>
               <span>
-                {formatDateBr(reservation.date)} · {reservation.time} ·{" "}
-                {ticketSummary} · {reservation.seats.join(", ")}
+                {formatDateBr(order.session.date)} · {order.session.time} ·{" "}
+                {order.cinema.name} · {order.session.room.name}
               </span>
               <span>
-                {reservation.reference} · {formatCurrency(reservation.total)}
+                {order.tickets.length} ingresso(s) · {seats}
+              </span>
+              <span>
+                {order.order.reference} · {formatCurrency(order.totals.total)}
               </span>
             </article>
           );
         })}
       </div>
       <p className="demo-note">
-        Reservas de demonstração salvas apenas neste navegador; não são
-        ingressos válidos.
+        Os dados ficam na memória da API e são apagados quando o servidor é
+        reiniciado.
       </p>
     </>
   );
+}
+
+export function ReservationsDialog({ currentUser, onLogin }) {
+  if (!currentUser) {
+    return (
+      <>
+        <p>Entre na sua conta para ver suas reservas.</p>
+        <button className="button button-gold" type="button" onClick={onLogin}>
+          Entrar
+        </button>
+      </>
+    );
+  }
+
+  return <OrdersList />;
 }

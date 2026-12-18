@@ -1,38 +1,68 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import {
+  getStoredToken,
+  setUnauthorizedHandler,
+  storeToken,
+} from "../services/api";
+import {
+  fetchCurrentUser,
+  logout as logoutRequest,
+} from "../services/authService";
 import { createInitialBooking } from "../utils/booking";
 
 export function useCinemaApp() {
   const [currentUser, setCurrentUser] = useState(null);
-  const [pendingMovie, setPendingMovie] = useState("");
+  const [pendingMovie, setPendingMovie] = useState(null);
   const [dialogState, setDialogState] = useState(null);
   const [booking, setBooking] = useState(() => createInitialBooking());
   const [bookingStep, setBookingStep] = useState(1);
   const [orderConfirmation, setOrderConfirmation] = useState(null);
-  const [storageError, setStorageError] = useState("");
+
+  // Restaura a sessão salva (token) ao abrir a página.
+  useEffect(() => {
+    if (!getStoredToken()) return undefined;
+    const controller = new AbortController();
+    fetchCurrentUser({ signal: controller.signal })
+      .then((user) => setCurrentUser(user))
+      .catch(() => {
+        if (!controller.signal.aborted) storeToken(null);
+      });
+    return () => controller.abort();
+  }, []);
+
+  // Token expirado ou revogado: encerra a sessão local e pede novo login.
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setCurrentUser(null);
+      setPendingMovie(null);
+      setDialogState({ type: "auth", mode: "entrar", sessionExpired: true });
+    });
+    return () => setUnauthorizedHandler(null);
+  }, []);
 
   const closeDialog = useCallback(() => {
     setDialogState(null);
-    setPendingMovie("");
+    setPendingMovie(null);
   }, []);
 
   const startBooking = useCallback(
-    (movieTitle, userOverride = currentUser) => {
+    (movie, userOverride = currentUser) => {
+      if (!movie) return;
       if (!userOverride) {
-        setPendingMovie(movieTitle);
+        setPendingMovie(movie);
         setDialogState({ type: "auth", mode: "entrar" });
         return;
       }
-      setBooking(createInitialBooking(movieTitle));
+      setBooking(createInitialBooking(movie));
       setBookingStep(1);
       setOrderConfirmation(null);
-      setStorageError("");
       setDialogState({ type: "booking" });
     },
     [currentUser],
   );
 
   const openAuth = useCallback((mode) => {
-    setPendingMovie("");
+    setPendingMovie(null);
     setDialogState({ type: "auth", mode });
   }, []);
 
@@ -53,38 +83,33 @@ export function useCinemaApp() {
   }, []);
 
   const completeLogin = useCallback(
-    ({ name, email }) => {
-      const user = { name, email };
+    (user) => {
       setCurrentUser(user);
       const movie = pendingMovie;
-      setPendingMovie("");
+      setPendingMovie(null);
       if (movie) {
         startBooking(movie, user);
         return;
       }
-      setDialogState({ type: "auth", mode: "login-success", loginName: name });
+      setDialogState({ type: "auth", mode: "login-success", loginName: user.name });
     },
     [pendingMovie, startBooking],
   );
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    try {
+      await logoutRequest();
+    } catch {
+      // O token local já foi descartado; o servidor expira o restante.
+    }
     setCurrentUser(null);
     setDialogState({ type: "auth", mode: "logout-done" });
   }, []);
 
-  const confirmOrder = useCallback((confirmationData) => {
-    setOrderConfirmation(confirmationData);
+  const confirmOrder = useCallback((order) => {
+    setOrderConfirmation(order);
     setBookingStep("confirmation");
   }, []);
-
-  const handleBookingStorageError = useCallback(
-    (message, keepBackToPayment) => {
-      setStorageError(message);
-      setOrderConfirmation(keepBackToPayment ? null : undefined);
-      setBookingStep("error");
-    },
-    [],
-  );
 
   return {
     currentUser,
@@ -93,7 +118,6 @@ export function useCinemaApp() {
     booking,
     bookingStep,
     orderConfirmation,
-    storageError,
     setBooking,
     setBookingStep,
     closeDialog,
@@ -106,6 +130,5 @@ export function useCinemaApp() {
     completeLogin,
     logout,
     confirmOrder,
-    handleBookingStorageError,
   };
 }

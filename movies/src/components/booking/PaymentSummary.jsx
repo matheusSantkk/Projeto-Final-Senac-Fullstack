@@ -1,24 +1,27 @@
-import { SNACKS } from "../../data/cinemaData";
+import { TICKET_OPTIONS } from "../../data/cinemaData";
 import { formatCurrency, getTicketPrice } from "../../utils/booking";
 
-export function PaymentSummary({ booking, grandTotal }) {
-  const selectedSnacks = SNACKS.filter(
+export function PaymentSummary({ booking, snacks, grandTotal }) {
+  const selectedSnacks = snacks.filter(
     (snack) => booking.snacks[snack.id] > 0,
   );
 
   return (
     <div className="payment-summary">
-      {booking.tickets.full > 0 && (
-        <div>
-          <span>{booking.tickets.full} × Inteira</span>
-          <strong>{formatCurrency(booking.tickets.full * getTicketPrice("full"))}</strong>
-        </div>
-      )}
-      {booking.tickets.half > 0 && (
-        <div>
-          <span>{booking.tickets.half} × Meia-entrada</span>
-          <strong>{formatCurrency(booking.tickets.half * getTicketPrice("half"))}</strong>
-        </div>
+      {TICKET_OPTIONS.filter((ticket) => booking.tickets[ticket.type] > 0).map(
+        (ticket) => (
+          <div key={ticket.type}>
+            <span>
+              {booking.tickets[ticket.type]} × {ticket.title}
+            </span>
+            <strong>
+              {formatCurrency(
+                booking.tickets[ticket.type] *
+                  getTicketPrice(booking.session, ticket.type),
+              )}
+            </strong>
+          </div>
+        ),
       )}
       <div>
         <span>Assentos · {booking.seats.join(", ")}</span>
@@ -35,7 +38,7 @@ export function PaymentSummary({ booking, grandTotal }) {
         </div>
       ))}
       <div className="total-line">
-        <span>Total demonstrativo</span>
+        <span>Total</span>
         <strong>{formatCurrency(grandTotal)}</strong>
       </div>
     </div>

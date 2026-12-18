@@ -1,4 +1,4 @@
-export function RegisterForm({ onSubmit, onSwitchToLogin }) {
+export function RegisterForm({ error, isSubmitting, onSubmit, onSwitchToLogin }) {
   return (
     <>
       <p>
@@ -7,11 +7,13 @@ export function RegisterForm({ onSubmit, onSwitchToLogin }) {
       </p>
       <form className="auth-form" onSubmit={onSubmit}>
         <label className="form-field full">
-          Seu nome
+          Nome completo
           <input
             name="name"
             autoComplete="name"
-            placeholder="Como podemos chamar você?"
+            placeholder="Nome e sobrenome"
+            minLength={3}
+            maxLength={120}
             required
           />
         </label>
@@ -22,6 +24,7 @@ export function RegisterForm({ onSubmit, onSwitchToLogin }) {
             type="email"
             autoComplete="email"
             placeholder="voce@email.com"
+            maxLength={254}
             required
           />
         </label>
@@ -31,23 +34,39 @@ export function RegisterForm({ onSubmit, onSwitchToLogin }) {
             name="password"
             type="password"
             autoComplete="new-password"
-            placeholder="Crie uma senha"
+            placeholder="Mínimo de 6 caracteres"
             minLength={6}
             required
           />
         </label>
-        <button className="button button-gold" type="submit">
-          Criar conta e continuar
+        <label className="form-field full">
+          Confirme a senha
+          <input
+            name="confirmPassword"
+            type="password"
+            autoComplete="new-password"
+            placeholder="Repita a senha"
+            minLength={6}
+            required
+          />
+        </label>
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+        <button
+          className="button button-gold"
+          type="submit"
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? "Criando conta..." : "Criar conta e continuar"}
         </button>
         <p className="auth-switch">
           Já tem conta?{" "}
           <button type="button" onClick={onSwitchToLogin}>
             Entrar
           </button>
-        </p>
-        <p className="demo-note">
-          Cadastro demonstrativo: não há autenticação de servidor nem envio de
-          dados.
         </p>
       </form>
     </>

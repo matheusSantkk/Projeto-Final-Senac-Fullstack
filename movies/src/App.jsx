@@ -24,7 +24,6 @@ export function App() {
     booking,
     bookingStep,
     orderConfirmation,
-    storageError,
     setBooking,
     setBookingStep,
     closeDialog,
@@ -37,8 +36,10 @@ export function App() {
     completeLogin,
     logout,
     confirmOrder,
-    handleBookingStorageError,
   } = useCinemaApp();
+
+  const startBookingByTitle = (movieTitle) =>
+    startBooking(moviesByTitle[movieTitle]);
 
   return (
     <>
@@ -53,7 +54,7 @@ export function App() {
         <Hero
           movie={featuredMovie}
           totalMovies={movies.length}
-          onStartBooking={(movieTitle) => startBooking(movieTitle)}
+          onStartBooking={startBookingByTitle}
           onOpenDetails={openMovieDetails}
         />
         <Benefits />
@@ -76,16 +77,15 @@ export function App() {
         booking={booking}
         bookingStep={bookingStep}
         orderConfirmation={orderConfirmation}
-        storageError={storageError}
         onClose={closeDialog}
-        onStartBooking={(movieTitle) => startBooking(movieTitle)}
+        onOpenAuth={openAuth}
+        onStartBooking={startBookingByTitle}
         onSwitchAuthMode={switchAuthMode}
         onCompleteLogin={completeLogin}
         onLogout={logout}
         onUpdateBooking={setBooking}
         onBookingStepChange={setBookingStep}
         onConfirmOrder={confirmOrder}
-        onBookingStorageError={handleBookingStorageError}
       />
     </>
   );

@@ -56,10 +56,11 @@ envie `method`, `amount_cents` e `simulation` (`approved` ou `refused`). Não
 envie dados bancários. Um pedido pode usar `payment_simulation: "refused"` para
 testar uma recusa sem criar o pedido nem reservar seus assentos.
 
-Os dados do catálogo de filmes mantêm o formato JSON consumido pelo serviço
-React existente em `GET /api/movies.json`. A interface atual ainda não consome
-os outros endpoints; a integração desses fluxos exigirá alterações futuras no
-frontend, que não fazem parte deste backend.
+O frontend React (`movies/`) consome esta API: catálogo, cadastro/login,
+sessões, mapa de assentos, produtos, criação de pedidos e histórico em
+"Minhas reservas". Em desenvolvimento, o Vite encaminha `/api` para
+`http://127.0.0.1:5000`; os pôsteres continuam servidos pelo frontend em
+`/api/imagem/`.
 
 ## Testes
 

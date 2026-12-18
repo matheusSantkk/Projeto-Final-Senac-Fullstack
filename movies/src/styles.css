@@ -836,7 +836,6 @@ a {
   background: #1c1c1c;
   cursor: pointer;
   font-size: 10px;
-  text-transform: capitalize;
 }
 .date-option:hover,
 .date-option.selected {
@@ -1585,4 +1584,22 @@ a {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Estados de carregamento e erros vindos da API */
+.form-error {
+  margin: 0;
+  color: #f08a7e !important;
+  font-size: 11px;
+}
+.order-error {
+  margin-top: 14px;
+}
+.cinema-sessions .booking-label span {
+  color: var(--dim);
+  font-weight: 400;
+}
+.session-time.selected {
+  border-color: var(--gold);
+  background: rgba(201, 164, 76, 0.16);
 }

@@ -1,3 +1,4 @@
+import { PAYMENT_OPTIONS } from "../../data/cinemaData";
 import {
   formatCurrency,
   formatDateBr,
@@ -8,87 +9,66 @@ import { BookingSteps } from "./BookingSteps";
 import { CardFields } from "./CardFields";
 import { PaymentSummary } from "./PaymentSummary";
 
+const PAYMENT_DETAILS = {
+  pix: "O pagamento via Pix é simulado. Nenhum QR Code real será gerado.",
+  cash: "Pague na bilheteria ao retirar os ingressos. Nesta demonstração nada é cobrado.",
+};
+
 export function PaymentStep({
   booking,
+  snacks,
   currentUser,
-  room,
+  isSubmitting,
+  error,
+  onRecover,
   onSelectPayment,
   onBack,
   onSubmitOrder,
 }) {
+  const { session } = booking;
+  // Valor exibido como prévia; o total oficial é calculado pela API.
   const grandTotal =
-    getTicketTotal(booking.tickets) + getSnacksTotal(booking.snacks);
+    getTicketTotal(session, booking.tickets) +
+    getSnacksTotal(snacks, booking.snacks);
 
   const handleSubmit = (event) => {
     event.preventDefault();
     const form = event.currentTarget;
     if (!form.reportValidity()) return;
-
-    const formData = new FormData(form);
-    onSubmitOrder({
-      customerName: String(formData.get("customer")),
-      customerEmail: String(formData.get("email")),
-      grandTotal,
-    });
+    onSubmitOrder();
   };
 
   return (
     <div className="booking-flow">
       <BookingSteps step={5} />
       <p className="booking-intro">
-        {booking.movie} · {formatDateBr(booking.date)} às {booking.time} ·{" "}
-        {room}
+        {booking.movie} · {formatDateBr(session.date)} às {session.time} ·{" "}
+        {session.cinema.name} · {session.room.name}
       </p>
 
-      <PaymentSummary booking={booking} grandTotal={grandTotal} />
+      <PaymentSummary booking={booking} snacks={snacks} grandTotal={grandTotal} />
 
       <form id="payment-form" onSubmit={handleSubmit}>
-        <div className="form-grid">
-          <label className="form-field">
-            Seu nome
-            <input
-              name="customer"
-              autoComplete="name"
-              placeholder="Nome completo"
-              defaultValue={currentUser?.name || ""}
-              required
-            />
-          </label>
-          <label className="form-field">
-            E-mail
-            <input
-              name="email"
-              type="email"
-              autoComplete="email"
-              placeholder="voce@email.com"
-              defaultValue={currentUser?.email || ""}
-              required
-            />
-          </label>
-        </div>
+        {currentUser && (
+          <p className="demo-note">
+            Pedido em nome de {currentUser.name} ({currentUser.email}).
+          </p>
+        )}
 
         <fieldset className="payment-methods">
           <legend>Forma de pagamento</legend>
-          <label>
-            <input
-              type="radio"
-              name="payment"
-              value="pix"
-              checked={booking.payment === "pix"}
-              onChange={(event) => onSelectPayment(event.target.value)}
-            />{" "}
-            Pix demonstrativo
-          </label>
-          <label>
-            <input
-              type="radio"
-              name="payment"
-              value="card"
-              checked={booking.payment === "card"}
-              onChange={(event) => onSelectPayment(event.target.value)}
-            />{" "}
-            Cartão de demonstração
-          </label>
+          {PAYMENT_OPTIONS.map((option) => (
+            <label key={option.value}>
+              <input
+                type="radio"
+                name="payment"
+                value={option.value}
+                checked={booking.payment === option.value}
+                onChange={(event) => onSelectPayment(event.target.value)}
+              />{" "}
+              {option.label}
+            </label>
+          ))}
         </fieldset>
 
         <div id="payment-fields">
@@ -96,30 +76,49 @@ export function PaymentStep({
             <CardFields />
           ) : (
             <div className="pix-demo">
-              <span className="pix-mark">PIX</span>
-              <span>
-                O pagamento será apenas simulado. Nenhum QR Code real será
-                gerado.
-              </span>
+              {booking.payment === "pix" && <span className="pix-mark">PIX</span>}
+              <span>{PAYMENT_DETAILS[booking.payment]}</span>
             </div>
           )}
         </div>
 
         <p className="demo-note payment-warning">
-          Protótipo: não use dados reais. O pagamento é simulado e nenhuma
-          transação será realizada.
+          Protótipo: não use dados reais. O pagamento é simulado, os dados do
+          cartão não são enviados e nenhuma transação é realizada.
         </p>
+
+        {error && (
+          <div className="order-error" role="alert">
+            <p className="form-error">{error.message}</p>
+            {error.recovery && (
+              <button
+                className="button button-outline"
+                type="button"
+                onClick={() => onRecover(error.recovery)}
+              >
+                {error.recovery.label}
+              </button>
+            )}
+          </div>
+        )}
 
         <div className="flow-actions">
           <button
             className="button button-outline"
             type="button"
             onClick={onBack}
+            disabled={isSubmitting}
           >
             Voltar
           </button>
-          <button className="button button-gold" type="submit">
-            Finalizar pedido · {formatCurrency(grandTotal)}
+          <button
+            className="button button-gold"
+            type="submit"
+            disabled={isSubmitting}
+          >
+            {isSubmitting
+              ? "Enviando pedido..."
+              : `Finalizar pedido · ${formatCurrency(grandTotal)}`}
           </button>
         </div>
       </form>

@@ -3,6 +3,7 @@ import {
   formatCurrency,
   formatDateBr,
   getTicketCount,
+  getTicketPrice,
   getTicketTotal,
 } from "../../utils/booking";
 import { QuantityControl } from "../ui/QuantityControl";
@@ -14,14 +15,16 @@ export function TicketStep({
   onBack,
   onContinue,
 }) {
+  const { session } = booking;
   const ticketCount = getTicketCount(booking.tickets);
-  const ticketTotal = getTicketTotal(booking.tickets);
+  const ticketTotal = getTicketTotal(session, booking.tickets);
 
   return (
     <div className="booking-flow">
       <BookingSteps step={2} />
       <p className="booking-intro">
-        {booking.movie} · {formatDateBr(booking.date)} às {booking.time}
+        {booking.movie} · {formatDateBr(session.date)} às {session.time} ·{" "}
+        {session.cinema.name}
       </p>
       <div className="ticket-list">
         {TICKET_OPTIONS.map((ticket) => (
@@ -29,7 +32,7 @@ export function TicketStep({
             <div>
               <h3>{ticket.title}</h3>
               <p>{ticket.detail}</p>
-              <strong>{formatCurrency(ticket.price)}</strong>
+              <strong>{formatCurrency(getTicketPrice(session, ticket.type))}</strong>
             </div>
             <QuantityControl
               value={booking.tickets[ticket.type]}
@@ -51,8 +54,8 @@ export function TicketStep({
         </strong>
       </div>
       <p className="demo-note">
-        A meia-entrada é ilustrativa e exige comprovação conforme as regras
-        aplicáveis ao cinema.
+        Máximo de 8 ingressos por pedido. A meia-entrada exige comprovação na
+        entrada.
       </p>
       <div className="flow-actions">
         <button className="button button-outline" type="button" onClick={onBack}>

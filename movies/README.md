@@ -10,25 +10,28 @@ npm run preview  # serve o build (http://localhost:4173)
 npm run lint     # ESLint
 ```
 
+A API Python (`../backend`) precisa estar rodando. Em `dev` e `preview`, o
+Vite encaminha `/api/*` para `http://127.0.0.1:5000`, exceto os pôsteres em
+`public/api/imagem/`, que são servidos pelo próprio frontend.
+
 ## Variáveis de ambiente (opcionais)
 
-Crie `movies/.env.local` se quiser apontar para a API Python:
+Crie `movies/.env.local` se precisar mudar os padrões:
 
 | Variável | Padrão | Uso |
 | --- | --- | --- |
-| `VITE_API_URL` | `/api` | URL base da API |
+| `API_PROXY_TARGET` | `http://127.0.0.1:5000` | Para onde o Vite encaminha `/api` |
+| `VITE_API_URL` | `/api` | URL base usada pelo axios (ex.: `http://127.0.0.1:5000/api` para chamar a API direto, via CORS) |
 | `VITE_MOVIES_ENDPOINT` | `/movies.json` | Endpoint do catálogo de filmes |
-
-Sem essas variáveis, o catálogo vem do arquivo estático
-`public/api/movies.json`, que tem o mesmo formato de `GET /api/movies.json`
-do backend. Os pôsteres ficam em `public/api/imagem/`.
 
 ## Estrutura
 
+- `src/services/` — cliente axios (token, erros) e chamadas da API
+- `src/hooks/` — estado da aplicação (`useCinemaApp`), filmes (`useMovies`) e carga genérica (`useApiData`)
 - `src/components/` — seções da página, diálogos e etapas da reserva
-- `src/hooks/` — estado da aplicação (`useCinemaApp`) e carga de filmes (`useMovies`)
-- `src/data/cinemaData.js` — produtos, ingressos, horários e gêneros
-- `src/utils/booking.js` — cálculos de preço, datas e reservas salvas no `localStorage`
+- `src/data/cinemaData.js` — textos fixos: gêneros, tipos de ingresso, formas de pagamento
+- `src/utils/booking.js` — formatação e cálculos de prévia do pedido
 
-Login, cadastro e pagamento são demonstrativos: nada é enviado a um servidor
-e nenhum valor é cobrado.
+O login guarda o token no `localStorage`. Preços, assentos e totais vêm da
+API; o total mostrado antes de finalizar é uma prévia, e o valor oficial é o
+calculado pelo servidor.

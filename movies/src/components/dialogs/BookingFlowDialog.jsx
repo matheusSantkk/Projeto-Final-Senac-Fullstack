@@ -1,10 +1,8 @@
-import { SNACKS } from "../../data/cinemaData";
-import {
-  getReservedSeats,
-  getTicketCount,
-  saveReservation,
-} from "../../utils/booking";
-import { BookingErrorStep } from "../booking/BookingErrorStep";
+import { useCallback, useState } from "react";
+import { useApiData } from "../../hooks/useApiData";
+import { getApiErrorCode, getApiErrorMessage } from "../../services/api";
+import { createOrder, fetchSnacks } from "../../services/cinemaService";
+import { buildOrderPayload, getTicketCount } from "../../utils/booking";
 import { ConfirmationStep } from "../booking/ConfirmationStep";
 import { PaymentStep } from "../booking/PaymentStep";
 import { SeatStep } from "../booking/SeatStep";
@@ -12,20 +10,28 @@ import { SessionStep } from "../booking/SessionStep";
 import { SnackStep } from "../booking/SnackStep";
 import { TicketStep } from "../booking/TicketStep";
 
+const RECOVERY_BY_ERROR = {
+  seat_unavailable: { step: 3, label: "Escolher outros assentos", clearSeats: true },
+  session_started: { step: 1, label: "Escolher outra sessão", clearSeats: true },
+  session_not_found: { step: 1, label: "Escolher outra sessão", clearSeats: true },
+};
+
 export function BookingFlowDialog({
   booking,
   currentUser,
-  movieRoom,
   step,
   confirmation,
-  storageError,
   onUpdateBooking,
   onStepChange,
   onConfirmOrder,
-  onStorageError,
   onClose,
 }) {
-  const room = movieRoom || "Sala CineMax";
+  const loadSnacks = useCallback((signal) => fetchSnacks({ signal }), []);
+  const snacksRequest = useApiData(loadSnacks);
+  const snacks = snacksRequest.data || [];
+
+  const [orderError, setOrderError] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleTicketChange = (type, change) => {
     onUpdateBooking((prev) => {
@@ -62,95 +68,64 @@ export function BookingFlowDialog({
     }));
   };
 
-  const handleContinueToSeats = () => {
-    try {
-      getReservedSeats(booking.movie, booking.date, booking.time);
-      onStepChange(3);
-    } catch {
-      onStorageError(
-        "Não foi possível carregar os assentos salvos. Verifique o armazenamento do navegador e tente novamente.",
-        false,
-      );
-    }
+  const goToStep = (nextStep) => {
+    setOrderError(null);
+    onStepChange(nextStep);
   };
 
-  const handleSubmitOrder = ({ customerName, customerEmail, grandTotal }) => {
-    const reservation = {
-      movie: booking.movie,
-      date: booking.date,
-      time: booking.time,
-      seats: [...booking.seats],
-      snacks: { ...booking.snacks },
-      tickets: { ...booking.tickets },
-      total: grandTotal,
-      reference: `CM-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
-    };
-
+  const handleSubmitOrder = async () => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    setOrderError(null);
     try {
-      saveReservation(reservation);
+      const order = await createOrder(buildOrderPayload(booking));
+      onConfirmOrder(order);
     } catch (error) {
-      const reason =
-        error instanceof Error && error.name === "QuotaExceededError"
-          ? "O armazenamento está cheio."
-          : "Tente novamente.";
-      onStorageError(
-        `Não foi possível salvar esta reserva neste navegador. ${reason}`,
-        true,
-      );
-      return;
+      if (error?.response?.status === 401) return; // O app reabre o login.
+      setOrderError({
+        message: getApiErrorMessage(
+          error,
+          "Não foi possível concluir o pedido. Tente novamente.",
+        ),
+        recovery: RECOVERY_BY_ERROR[getApiErrorCode(error)] || null,
+      });
+    } finally {
+      setIsSubmitting(false);
     }
-
-    const purchasedSnacks =
-      SNACKS.filter((snack) => booking.snacks[snack.id] > 0)
-        .map((snack) => `${booking.snacks[snack.id]} × ${snack.name}`)
-        .join(", ") || "Nenhum";
-
-    const purchasedTickets = [
-      booking.tickets.full ? `${booking.tickets.full} inteira(s)` : "",
-      booking.tickets.half ? `${booking.tickets.half} meia(s)` : "",
-    ]
-      .filter(Boolean)
-      .join(" e ");
-
-    onConfirmOrder({
-      reservation,
-      email: customerEmail,
-      name: customerName,
-      purchasedSnacks,
-      purchasedTickets,
-    });
   };
 
-  if (step === "error") {
-    return (
-      <BookingErrorStep
-        message={storageError}
-        canRetryPayment={confirmation === null}
-        onRetryPayment={() => onStepChange(5)}
-      />
-    );
-  }
+  const handleRecover = (recovery) => {
+    if (recovery.clearSeats) {
+      onUpdateBooking((prev) => ({
+        ...prev,
+        seats: [],
+        ...(recovery.step === 1 ? { session: null } : {}),
+      }));
+    }
+    goToStep(recovery.step);
+  };
 
   if (step === "confirmation" && confirmation) {
-    return <ConfirmationStep confirmation={confirmation} onClose={onClose} />;
+    return <ConfirmationStep order={confirmation} onClose={onClose} />;
   }
 
   switch (step) {
     case 1:
       return (
         <SessionStep
+          movieId={booking.movieId}
           selectedDate={booking.date}
-          room={room}
+          selectedSessionId={booking.session?.id}
           onSelectDate={(date) =>
-            onUpdateBooking((prev) =>
-              prev.date === date ? prev : { ...prev, date, seats: [] },
-            )
+            onUpdateBooking((prev) => ({ ...prev, date }))
           }
-          onSelectTime={(time) => {
+          onSelectSession={(session) => {
             onUpdateBooking((prev) =>
-              prev.time === time ? prev : { ...prev, time, seats: [] },
+              prev.session?.id === session.id
+                ? prev
+                : { ...prev, date: session.date, session, seats: [] },
             );
-            onStepChange(2);
+            goToStep(2);
           }}
         />
       );
@@ -159,39 +134,45 @@ export function BookingFlowDialog({
         <TicketStep
           booking={booking}
           onChangeQuantity={handleTicketChange}
-          onBack={() => onStepChange(1)}
-          onContinue={handleContinueToSeats}
+          onBack={() => goToStep(1)}
+          onContinue={() => goToStep(3)}
         />
       );
     case 3:
       return (
         <SeatStep
           booking={booking}
-          room={room}
           onToggleSeat={handleToggleSeat}
-          onBack={() => onStepChange(2)}
-          onContinue={() => onStepChange(4)}
+          onBack={() => goToStep(2)}
+          onContinue={() => goToStep(4)}
         />
       );
     case 4:
       return (
         <SnackStep
           booking={booking}
+          snacks={snacks}
+          isLoading={snacksRequest.isLoading}
+          error={snacksRequest.error}
+          onRetry={snacksRequest.reload}
           onChangeQuantity={handleSnackChange}
-          onBack={() => onStepChange(3)}
-          onContinue={() => onStepChange(5)}
+          onBack={() => goToStep(3)}
+          onContinue={() => goToStep(5)}
         />
       );
     case 5:
       return (
         <PaymentStep
           booking={booking}
+          snacks={snacks}
           currentUser={currentUser}
-          room={room}
+          isSubmitting={isSubmitting}
+          error={orderError}
+          onRecover={handleRecover}
           onSelectPayment={(payment) =>
             onUpdateBooking((prev) => ({ ...prev, payment }))
           }
-          onBack={() => onStepChange(4)}
+          onBack={() => goToStep(4)}
           onSubmitOrder={handleSubmitOrder}
         />
       );

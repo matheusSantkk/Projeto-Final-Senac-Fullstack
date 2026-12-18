@@ -8,7 +8,7 @@ const BOOKING_TITLES = {
 const AUTH_TITLES = {
   conta: "Minha conta",
   "logout-done": "Você saiu da conta",
-  "login-success": "Login demonstrativo concluído",
+  "login-success": "Login concluído",
   cadastrar: "Seu lugar é aqui",
 };
 
@@ -41,9 +41,6 @@ export function getDialogConfig(
       }
       if (bookingStep === 3) {
         return { title: `Escolha seus assentos — ${booking.movie}`, wide: true };
-      }
-      if (bookingStep === "error") {
-        return { title: "Revise e pague", wide: true };
       }
       if (bookingStep === "confirmation") {
         return { title: "Tudo pronto", wide: false };
