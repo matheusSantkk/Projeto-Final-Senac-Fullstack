@@ -1,16 +1,34 @@
-# React + Vite
+# Frontend CineMax (React + Vite)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Scripts
 
-Currently, two official plugins are available:
+```bash
+npm install      # instala as dependências
+npm run dev      # servidor de desenvolvimento (http://localhost:5173)
+npm run build    # build de produção em dist/
+npm run preview  # serve o build (http://localhost:4173)
+npm run lint     # ESLint
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Variáveis de ambiente (opcionais)
 
-## React Compiler
+Crie `movies/.env.local` se quiser apontar para a API Python:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Variável | Padrão | Uso |
+| --- | --- | --- |
+| `VITE_API_URL` | `/api` | URL base da API |
+| `VITE_MOVIES_ENDPOINT` | `/movies.json` | Endpoint do catálogo de filmes |
 
-## Expanding the ESLint configuration
+Sem essas variáveis, o catálogo vem do arquivo estático
+`public/api/movies.json`, que tem o mesmo formato de `GET /api/movies.json`
+do backend. Os pôsteres ficam em `public/api/imagem/`.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Estrutura
+
+- `src/components/` — seções da página, diálogos e etapas da reserva
+- `src/hooks/` — estado da aplicação (`useCinemaApp`) e carga de filmes (`useMovies`)
+- `src/data/cinemaData.js` — produtos, ingressos, horários e gêneros
+- `src/utils/booking.js` — cálculos de preço, datas e reservas salvas no `localStorage`
+
+Login, cadastro e pagamento são demonstrativos: nada é enviado a um servidor
+e nenhum valor é cobrado.

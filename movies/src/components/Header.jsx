@@ -46,7 +46,7 @@ export function Header({
             Filmes
           </a>
           <a href="#reservas" onClick={handleReservationsClick}>
-            Minhas Reservas
+            Minhas reservas
           </a>
         </nav>
 
@@ -58,13 +58,15 @@ export function Header({
           >
             {currentUser ? "Minha conta" : "Entrar"}
           </button>
-          <button
-            className="button button-gold"
-            type="button"
-            onClick={() => onOpenAuth("cadastrar")}
-          >
-            Cadastrar
-          </button>
+          {!currentUser && (
+            <button
+              className="button button-gold"
+              type="button"
+              onClick={() => onOpenAuth("cadastrar")}
+            >
+              Cadastrar
+            </button>
+          )}
         </div>
       </div>
     </header>

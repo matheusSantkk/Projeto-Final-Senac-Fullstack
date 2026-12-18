@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { SESSION_TIMES } from "../../data/cinemaData";
-import { makeDateOptions } from "../../utils/booking";
+import { isSessionInPast, makeDateOptions } from "../../utils/booking";
 import { BookingSteps } from "./BookingSteps";
 
 export function SessionStep({ selectedDate, room, onSelectDate, onSelectTime }) {
@@ -32,17 +32,24 @@ export function SessionStep({ selectedDate, room, onSelectDate, onSelectTime }) 
       </div>
       <h3 className="booking-label">Horários disponíveis</h3>
       <div className="session-list">
-        {SESSION_TIMES.map((time) => (
-          <button
-            key={time}
-            className="session-time"
-            type="button"
-            onClick={() => onSelectTime(time)}
-          >
-            {time}
-            <span> · {room}</span>
-          </button>
-        ))}
+        {SESSION_TIMES.map((time) => {
+          const hasStarted = isSessionInPast(selectedDate, time);
+          return (
+            <button
+              key={time}
+              className="session-time"
+              type="button"
+              disabled={hasStarted}
+              aria-label={
+                hasStarted ? `${time}, sessão já iniciada` : undefined
+              }
+              onClick={() => onSelectTime(time)}
+            >
+              {time}
+              <span> · {room}</span>
+            </button>
+          );
+        })}
       </div>
       <p className="demo-note">
         Sessões e disponibilidade são demonstrativas neste protótipo.

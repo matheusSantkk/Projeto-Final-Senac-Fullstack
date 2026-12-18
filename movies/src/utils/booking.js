@@ -1,4 +1,8 @@
-import { SNACKS, STORAGE_KEY } from "../data/cinemaData";
+import { SNACKS, STORAGE_KEY, TICKET_OPTIONS } from "../data/cinemaData";
+
+const TICKET_PRICES = Object.fromEntries(
+  TICKET_OPTIONS.map((ticket) => [ticket.type, ticket.price]),
+);
 
 export function formatCurrency(value) {
   return new Intl.NumberFormat("pt-BR", {
@@ -36,19 +40,33 @@ export function saveReservation(reservation) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(reservations.slice(0, 20)));
 }
 
-export function makeDateOptions() {
+function toIsoDate(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+export function makeDateOptions(today = new Date()) {
   const formatter = new Intl.DateTimeFormat("pt-BR", {
     weekday: "short",
     day: "2-digit",
     month: "short",
   });
   return Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(2026, 11, 21 + index);
+    const date = new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate() + index,
+    );
     return {
-      value: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`,
-      label: formatter.format(date).replace(".", ""),
+      value: toIsoDate(date),
+      label: formatter.format(date).replaceAll(".", ""),
     };
   });
+}
+
+export function isSessionInPast(isoDate, time, now = new Date()) {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const [hours, minutes] = time.split(":").map(Number);
+  return new Date(year, month - 1, day, hours, minutes) <= now;
 }
 
 export function createInitialBooking(movie = "") {
@@ -67,8 +85,14 @@ export function getTicketCount(tickets) {
   return tickets.full + tickets.half;
 }
 
+export function getTicketPrice(type) {
+  return TICKET_PRICES[type] ?? 0;
+}
+
 export function getTicketTotal(tickets) {
-  return tickets.full * 32 + tickets.half * 16;
+  return (
+    tickets.full * getTicketPrice("full") + tickets.half * getTicketPrice("half")
+  );
 }
 
 export function getSnacksTotal(selectedSnacks) {

@@ -9,7 +9,6 @@ export const GENRE_OPTIONS = [
     chipLabel: "Ficção científica",
   },
   { value: "Aventura", label: "Aventura", chipLabel: "Aventura" },
-  { value: "Suspense", label: "Suspense", chipLabel: "Suspense" },
   { value: "Animação", label: "Animação", chipLabel: "Animação" },
 ];
 
@@ -31,6 +30,22 @@ export const SNACKS = [
     kind: "combo",
   },
   {
+    id: "pipoca-pequena",
+    name: "Pipoca pequena",
+    detail: "Pipoca clássica individual",
+    price: 18,
+    icon: "🍿",
+    kind: "item",
+  },
+  {
+    id: "pipoca-media",
+    name: "Pipoca média",
+    detail: "Pipoca clássica para compartilhar",
+    price: 23,
+    icon: "🍿",
+    kind: "item",
+  },
+  {
     id: "pipoca",
     name: "Pipoca grande",
     detail: "Clássica, para compartilhar",
@@ -44,6 +59,14 @@ export const SNACKS = [
     detail: "Copo de 700 ml",
     price: 16,
     icon: "🥤",
+    kind: "item",
+  },
+  {
+    id: "agua",
+    name: "Água",
+    detail: "Garrafa de 500 ml",
+    price: 10,
+    icon: "💧",
     kind: "item",
   },
   {

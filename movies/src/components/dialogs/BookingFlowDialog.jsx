@@ -14,6 +14,7 @@ import { TicketStep } from "../booking/TicketStep";
 
 export function BookingFlowDialog({
   booking,
+  currentUser,
   movieRoom,
   step,
   confirmation,
@@ -141,10 +142,14 @@ export function BookingFlowDialog({
           selectedDate={booking.date}
           room={room}
           onSelectDate={(date) =>
-            onUpdateBooking((prev) => ({ ...prev, date }))
+            onUpdateBooking((prev) =>
+              prev.date === date ? prev : { ...prev, date, seats: [] },
+            )
           }
           onSelectTime={(time) => {
-            onUpdateBooking((prev) => ({ ...prev, time }));
+            onUpdateBooking((prev) =>
+              prev.time === time ? prev : { ...prev, time, seats: [] },
+            );
             onStepChange(2);
           }}
         />
@@ -181,6 +186,7 @@ export function BookingFlowDialog({
       return (
         <PaymentStep
           booking={booking}
+          currentUser={currentUser}
           room={room}
           onSelectPayment={(payment) =>
             onUpdateBooking((prev) => ({ ...prev, payment }))

@@ -850,8 +850,12 @@ a {
 .session-time {
   cursor: pointer;
 }
-.session-time:hover {
+.session-time:hover:not(:disabled) {
   background: rgba(201, 164, 76, 0.16);
+}
+.session-time:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
 }
 .session-time span {
   color: #aaa;

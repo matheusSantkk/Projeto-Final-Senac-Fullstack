@@ -252,7 +252,7 @@ def user_orders(user_id):
             public_order(order)
             for order in sorted(
                 store.orders.values(),
-                key=lambda value: value["order"]["created_at"],
+                key=lambda value: value["order"]["id"],
                 reverse=True,
             )
             if order["user_id"] == user_id

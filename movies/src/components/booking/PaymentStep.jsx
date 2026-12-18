@@ -10,6 +10,7 @@ import { PaymentSummary } from "./PaymentSummary";
 
 export function PaymentStep({
   booking,
+  currentUser,
   room,
   onSelectPayment,
   onBack,
@@ -49,6 +50,7 @@ export function PaymentStep({
               name="customer"
               autoComplete="name"
               placeholder="Nome completo"
+              defaultValue={currentUser?.name || ""}
               required
             />
           </label>
@@ -59,6 +61,7 @@ export function PaymentStep({
               type="email"
               autoComplete="email"
               placeholder="voce@email.com"
+              defaultValue={currentUser?.email || ""}
               required
             />
           </label>

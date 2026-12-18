@@ -19,7 +19,9 @@ export function NowShowing({
         .toLocaleLowerCase("pt-BR")
         .includes(query);
       const matchesGenre =
-        activeGenre === "all" || movie.filterGenre === activeGenre;
+        activeGenre === "all" ||
+        movie.filterGenre === activeGenre ||
+        movie.metaCategory === activeGenre;
       return matchesName && matchesGenre;
     });
   }, [movies, searchQuery, activeGenre]);

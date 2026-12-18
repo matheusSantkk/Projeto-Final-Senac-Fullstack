@@ -62,6 +62,7 @@ export function AppDialogs({
       {dialogState?.type === "booking" && (
         <BookingFlowDialog
           booking={booking}
+          currentUser={currentUser}
           movieRoom={moviesByTitle[booking.movie]?.room}
           step={bookingStep}
           confirmation={orderConfirmation}
