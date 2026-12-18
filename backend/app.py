@@ -11,7 +11,8 @@ from routes.filmes import filmes_bp
 from routes.pedidos import pedidos_bp
 from routes.produtos import produtos_bp
 from routes.sessoes import sessoes_bp
-from services.store import ApiError, InMemoryStore
+from services.sqlite_store import SQLiteStore
+from services.store import ApiError
 
 
 def load_env_file():
@@ -40,10 +41,19 @@ def create_app(test_config=None):
             if origin.strip()
         ],
         TOKEN_TTL_HOURS=24,
+        DATABASE_PATH=os.environ.get(
+            "DATABASE_PATH",
+            str(Path(__file__).with_name("cinemax.sqlite3")),
+        ),
     )
     if test_config:
         app.config.update(test_config)
-    app.config["STORE"] = InMemoryStore()
+        if test_config.get("TESTING") and "DATABASE_PATH" not in test_config:
+            app.config["DATABASE_PATH"] = ":memory:"
+    database_path = str(app.config["DATABASE_PATH"])
+    if database_path != ":memory:" and not Path(database_path).is_absolute():
+        app.config["DATABASE_PATH"] = str(Path(__file__).parent / database_path)
+    app.config["STORE"] = SQLiteStore(app.config["DATABASE_PATH"])
 
     CORS(
         app,
@@ -82,7 +92,7 @@ def create_app(test_config=None):
 
     @app.get("/api/health")
     def health():
-        return jsonify({"status": "ok", "storage": "memory"})
+        return jsonify({"status": "ok", "storage": "sqlite"})
 
     for blueprint in (
         auth_bp,

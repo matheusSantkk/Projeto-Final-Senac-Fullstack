@@ -19,12 +19,13 @@ export function App() {
 
   const {
     currentUser,
+    authError,
+    authLoading,
     pendingMovie,
     dialogState,
     booking,
     bookingStep,
     orderConfirmation,
-    storageError,
     setBooking,
     setBookingStep,
     closeDialog,
@@ -37,13 +38,14 @@ export function App() {
     completeLogin,
     logout,
     confirmOrder,
-    handleBookingStorageError,
   } = useCinemaApp();
 
   return (
     <>
       <Header
         currentUser={currentUser}
+        authError={authError}
+        authLoading={authLoading}
         onOpenAuth={openAuth}
         onOpenAccount={openAccount}
         onOpenReservations={openReservations}
@@ -76,7 +78,6 @@ export function App() {
         booking={booking}
         bookingStep={bookingStep}
         orderConfirmation={orderConfirmation}
-        storageError={storageError}
         onClose={closeDialog}
         onStartBooking={(movieTitle) => startBooking(movieTitle)}
         onSwitchAuthMode={switchAuthMode}
@@ -85,7 +86,6 @@ export function App() {
         onUpdateBooking={setBooking}
         onBookingStepChange={setBookingStep}
         onConfirmOrder={confirmOrder}
-        onBookingStorageError={handleBookingStorageError}
       />
     </>
   );

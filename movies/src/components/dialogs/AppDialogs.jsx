@@ -9,11 +9,12 @@ export function AppDialogs({
   dialogState,
   moviesByTitle,
   currentUser,
+  authError,
+  authLoading,
   pendingMovie,
   booking,
   bookingStep,
   orderConfirmation,
-  storageError,
   onClose,
   onStartBooking,
   onSwitchAuthMode,
@@ -22,7 +23,6 @@ export function AppDialogs({
   onUpdateBooking,
   onBookingStepChange,
   onConfirmOrder,
-  onBookingStorageError,
 }) {
   const { title, wide } = getDialogConfig(
     dialogState,
@@ -45,12 +45,16 @@ export function AppDialogs({
         />
       )}
 
-      {dialogState?.type === "reservations" && <ReservationsDialog />}
+      {dialogState?.type === "reservations" && (
+        <ReservationsDialog currentUser={currentUser} />
+      )}
 
       {dialogState?.type === "auth" && (
         <AuthDialog
           mode={dialogState.mode}
           currentUser={currentUser}
+          error={authError}
+          isLoading={authLoading}
           hasPendingMovie={Boolean(pendingMovie)}
           loginSuccessName={dialogState.loginName}
           onSwitchMode={onSwitchAuthMode}
@@ -62,14 +66,12 @@ export function AppDialogs({
       {dialogState?.type === "booking" && (
         <BookingFlowDialog
           booking={booking}
-          movieRoom={moviesByTitle[booking.movie]?.room}
+          movie={moviesByTitle[booking.movie]}
           step={bookingStep}
           confirmation={orderConfirmation}
-          storageError={storageError}
           onUpdateBooking={onUpdateBooking}
           onStepChange={onBookingStepChange}
           onConfirmOrder={onConfirmOrder}
-          onStorageError={onBookingStorageError}
           onClose={onClose}
         />
       )}

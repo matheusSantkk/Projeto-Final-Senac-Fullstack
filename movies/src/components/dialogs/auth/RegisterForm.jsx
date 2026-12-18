@@ -1,10 +1,16 @@
-export function RegisterForm({ onSubmit, onSwitchToLogin }) {
+export function RegisterForm({
+  error,
+  isLoading,
+  onSubmit,
+  onSwitchToLogin,
+}) {
   return (
     <>
       <p>
         Crie sua conta CineMax para continuar com a sessão escolhida e
         acompanhar suas reservas.
       </p>
+      {error && <p role="alert">{error}</p>}
       <form className="auth-form" onSubmit={onSubmit}>
         <label className="form-field full">
           Seu nome
@@ -36,18 +42,29 @@ export function RegisterForm({ onSubmit, onSwitchToLogin }) {
             required
           />
         </label>
-        <button className="button button-gold" type="submit">
-          Criar conta e continuar
+        <label className="form-field full">
+          Confirme sua senha
+          <input
+            name="confirm_password"
+            type="password"
+            autoComplete="new-password"
+            placeholder="Digite a senha novamente"
+            minLength={6}
+            required
+          />
+        </label>
+        <button
+          className="button button-gold"
+          type="submit"
+          disabled={isLoading}
+        >
+          {isLoading ? "Criando conta..." : "Criar conta e continuar"}
         </button>
         <p className="auth-switch">
           Já tem conta?{" "}
           <button type="button" onClick={onSwitchToLogin}>
             Entrar
           </button>
-        </p>
-        <p className="demo-note">
-          Cadastro demonstrativo: não há autenticação de servidor nem envio de
-          dados.
         </p>
       </form>
     </>

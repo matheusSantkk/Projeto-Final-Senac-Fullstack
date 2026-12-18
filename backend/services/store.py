@@ -244,6 +244,44 @@ SNACKS = [
 ]
 
 
+def make_sessions(movies, cinemas):
+    session_list = []
+    times = (time(14, 20), time(17, 10), time(20, 0), time(22, 40))
+    today = date.today()
+    current_time = datetime.now()
+    for day_offset in range(14):
+        session_date = today + timedelta(days=day_offset)
+        for movie_id, movie in movies.items():
+            for cinema_id, cinema in cinemas.items():
+                for session_time in times:
+                    start = datetime.combine(session_date, session_time)
+                    if start <= current_time:
+                        continue
+                    starts_at = start.isoformat(timespec="seconds")
+                    session_list.append(
+                        {
+                            "id": len(session_list) + 1,
+                            "movie": {"id": movie_id, "title": movie["title"]},
+                            "cinema": dict(cinema),
+                            "room": {
+                                "id": f"{cinema_id}-{movie_id}",
+                                "name": movie["room"],
+                            },
+                            "starts_at": starts_at,
+                            "date": session_date.isoformat(),
+                            "time": session_time.strftime("%H:%M"),
+                            "ticket_prices": {
+                                "full": 32,
+                                "half": 16,
+                                "full_cents": 3200,
+                                "half_cents": 1600,
+                            },
+                            "capacity": 64,
+                        }
+                    )
+    return session_list
+
+
 class InMemoryStore:
     """Temporary repository; replace this adapter with database-backed methods later."""
 
@@ -266,41 +304,7 @@ class InMemoryStore:
         }
 
     def _make_sessions(self):
-        session_list = []
-        times = (time(14, 20), time(17, 10), time(20, 0), time(22, 40))
-        today = date.today()
-        current_time = datetime.now()
-        for day_offset in range(14):
-            session_date = today + timedelta(days=day_offset)
-            for movie_id, movie in self.movies.items():
-                for cinema_id, cinema in self.cinemas.items():
-                    for session_time in times:
-                        start = datetime.combine(session_date, session_time)
-                        if start <= current_time:
-                            continue
-                        starts_at = start.isoformat(timespec="seconds")
-                        session_list.append(
-                            {
-                                "id": len(session_list) + 1,
-                                "movie": {"id": movie_id, "title": movie["title"]},
-                                "cinema": dict(cinema),
-                                "room": {
-                                    "id": f"{cinema_id}-{movie_id}",
-                                    "name": movie["room"],
-                                },
-                                "starts_at": starts_at,
-                                "date": session_date.isoformat(),
-                                "time": session_time.strftime("%H:%M"),
-                                "ticket_prices": {
-                                    "full": 32,
-                                    "half": 16,
-                                    "full_cents": 3200,
-                                    "half_cents": 1600,
-                                },
-                                "capacity": 64,
-                            }
-                        )
-        return session_list
+        return make_sessions(self.movies, self.cinemas)
 
     def add_user(self, name, email, password_hash):
         with self.lock:

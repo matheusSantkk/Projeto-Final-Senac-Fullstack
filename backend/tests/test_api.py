@@ -1,4 +1,6 @@
+import tempfile
 import unittest
+from pathlib import Path
 
 from app import create_app
 
@@ -12,6 +14,9 @@ class CinemaxApiTests(unittest.TestCase):
             }
         )
         self.client = self.app.test_client()
+
+    def tearDown(self):
+        self.app.config["STORE"].close()
 
     def register(self, email="ana@example.com", name="Ana Silva"):
         response = self.client.post(
@@ -35,7 +40,7 @@ class CinemaxApiTests(unittest.TestCase):
 
     def test_health_and_react_movie_payload(self):
         health = self.client.get("/api/health").get_json()
-        self.assertEqual(health, {"status": "ok", "storage": "memory"})
+        self.assertEqual(health, {"status": "ok", "storage": "sqlite"})
         response = self.client.get("/api/movies.json")
         movies = response.get_json()
         self.assertEqual(len(movies), 4)
@@ -391,6 +396,82 @@ class CinemaxApiTests(unittest.TestCase):
             ).get_json(),
             [],
         )
+
+    def test_users_tokens_orders_and_seats_survive_restart(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            database_path = str(Path(temporary_directory) / "cinemax.sqlite3")
+            first_app = create_app(
+                {
+                    "TESTING": True,
+                    "DATABASE_PATH": database_path,
+                    "CORS_ORIGINS": ["http://localhost:5173"],
+                }
+            )
+            first_client = first_app.test_client()
+            registration = first_client.post(
+                "/api/auth/register",
+                json={
+                    "name": "Ana Silva",
+                    "email": "ana@example.com",
+                    "password": "senha123",
+                },
+            ).get_json()
+            token = registration["access_token"]
+            session = first_client.get(
+                "/api/sessions?movie_id=duna-parte-dois"
+            ).get_json()[0]
+            order_response = first_client.post(
+                "/api/orders",
+                headers=self.headers(token),
+                json={
+                    "session_id": session["id"],
+                    "tickets": {"full": 1},
+                    "seats": ["A1"],
+                    "snacks": {},
+                    "payment_method": "pix",
+                },
+            )
+            self.assertEqual(order_response.status_code, 201)
+            order_id = order_response.get_json()["order"]["id"]
+            first_app.config["STORE"].close()
+
+            second_app = create_app(
+                {
+                    "TESTING": True,
+                    "DATABASE_PATH": database_path,
+                    "CORS_ORIGINS": ["http://localhost:5173"],
+                }
+            )
+            second_client = second_app.test_client()
+            self.assertEqual(
+                second_client.get("/api/me", headers=self.headers(token)).status_code,
+                200,
+            )
+            history = second_client.get(
+                "/api/me/orders",
+                headers=self.headers(token),
+            )
+            self.assertEqual(history.status_code, 200)
+            self.assertEqual(len(history.get_json()), 1)
+            persisted_order = second_client.get(
+                f"/api/orders/{order_id}",
+                headers=self.headers(token),
+            )
+            self.assertEqual(persisted_order.status_code, 200)
+            self.assertEqual(
+                persisted_order.get_json()["order"]["id"],
+                order_id,
+            )
+            seat_map = second_client.get(
+                f"/api/sessions/{session['id']}/seats"
+            ).get_json()
+            self.assertEqual(
+                next(seat for seat in seat_map["seats"] if seat["label"] == "A1")[
+                    "status"
+                ],
+                "occupied",
+            )
+            second_app.config["STORE"].close()
 
     def test_cors_is_configured_for_react_origin(self):
         response = self.client.get(

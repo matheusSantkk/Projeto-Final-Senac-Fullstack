@@ -1,8 +1,9 @@
 # Backend Python do CineMax
 
-API REST em Python usando Flask e Flask-CORS. Os dados são temporários e ficam
-na memória do processo; ao reiniciar a API, contas, reservas e pedidos de teste
-são descartados. Não há integração com banco de dados.
+API REST em Python usando Flask e Flask-CORS. Contas, tokens, reservas e pedidos
+são persistidos em SQLite no arquivo `backend/cinemax.sqlite3` por padrão.
+Filmes, cinemas, produtos e sessões futuras são dados de demonstração mantidos
+no código e sem endpoints de administração.
 
 ## Instalação e execução (Windows)
 
@@ -22,6 +23,10 @@ backend\.venv\Scripts\python.exe backend\app.py
 
 Por padrão, a API fica em `http://127.0.0.1:5000`. O CORS permite as origens
 locais usuais do Vite (`localhost` e `127.0.0.1`, porta `5173` ou `4173`).
+Copie `backend/.env.example` para `backend/.env` para personalizar o ambiente.
+O arquivo `.env` não deve ser versionado. `DATABASE_PATH` seleciona o arquivo
+SQLite e seu diretório é criado automaticamente; caminhos relativos são
+resolvidos a partir da pasta `backend`.
 
 ## Endpoints
 
@@ -51,15 +56,16 @@ em `tickets`, lista `seats`, quantidades em `snacks` e `payment_method`
 (`pix`, `card` ou `cash`). A API calcula os valores; o frontend não deve enviar
 totais como fonte de verdade.
 
-O pagamento é sempre simulado. Para testar aprovação/recusa em `/api/pagamentos`,
+O pagamento continua simulado. Para testar aprovação/recusa em `/api/pagamentos`,
 envie `method`, `amount_cents` e `simulation` (`approved` ou `refused`). Não
 envie dados bancários. Um pedido pode usar `payment_simulation: "refused"` para
-testar uma recusa sem criar o pedido nem reservar seus assentos.
+testar uma recusa sem criar o pedido nem reservar seus assentos. Nenhum provedor
+real de pagamento está configurado.
 
 Os dados do catálogo de filmes mantêm o formato JSON consumido pelo serviço
-React existente em `GET /api/movies.json`. A interface atual ainda não consome
-os outros endpoints; a integração desses fluxos exigirá alterações futuras no
-frontend, que não fazem parte deste backend.
+React existente em `GET /api/movies.json`. O frontend usa os endpoints de
+autenticação, sessões, assentos, produtos, pedidos e histórico. No Vite, as
+rotas `/api` são encaminhadas para `http://127.0.0.1:5000`.
 
 ## Testes
 
@@ -68,7 +74,15 @@ Set-Location backend
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Os dados temporários vivem em `services/store.py`. Quando o banco, desenvolvido
-por outro integrante, estiver disponível, essa camada e a gravação atômica de
-reservas/pedidos em `services/reservas.py` serão os pontos de integração. As
-rotas e seus formatos JSON podem permanecer.
+O adaptador SQLite e as tabelas são definidos em `services/sqlite_store.py`.
+As alterações de assentos e pedidos são confirmadas em uma transação SQLite.
+Os dados do catálogo/sessões são sementes de demonstração; usuários, tokens,
+reservas, assentos vendidos e pedidos sobrevivem a reinicializações.
+
+Para executar os testes no Linux/macOS:
+
+```sh
+cd backend
+python3 -m pip install -r requirements.txt
+python3 -m unittest discover -s tests -v
+```

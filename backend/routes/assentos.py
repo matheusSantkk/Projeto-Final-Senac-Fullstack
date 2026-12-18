@@ -14,9 +14,9 @@ def consultar_assentos(session_id):
     session = store.get_session(session_id)
     if session is None:
         raise ApiError(404, "session_not_found", "Sessão não encontrada.")
-    with store.lock:
+    with store.transaction():
         reservations = store.active_reservations()
-        occupied = set(store.occupied_seats[session_id])
+        occupied = store.occupied_seats_for(session_id)
         reserved = {
             seat
             for reservation in reservations

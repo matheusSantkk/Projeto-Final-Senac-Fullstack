@@ -2,6 +2,7 @@ export function AccountStatus({
   mode,
   currentUser,
   loginSuccessName,
+  error,
   onSwitchToLogin,
   onLogout,
 }) {
@@ -9,9 +10,7 @@ export function AccountStatus({
     return (
       <>
         <p id="account-email">Você está conectado como {currentUser.email}.</p>
-        <p className="demo-note">
-          Sessão demonstrativa ativa somente nesta página.
-        </p>
+        {error && <p role="alert">{error}</p>}
         <button
           className="button button-outline"
           type="button"
@@ -26,6 +25,7 @@ export function AccountStatus({
   if (mode === "logout-done") {
     return (
       <>
+        {error && <p role="alert">{error}</p>}
         <p>
           Para consultar sessões e fazer uma reserva, entre novamente na sua
           conta.
@@ -44,8 +44,8 @@ export function AccountStatus({
   if (mode === "login-success") {
     return (
       <p id="login-success">
-        Olá, {loginSuccessName}. Sua sessão está ativa nesta página. Agora você
-        pode escolher sessões e reservar assentos.
+        Olá, {loginSuccessName}. Sua conta está conectada. Agora você pode
+        escolher sessões e reservar assentos.
       </p>
     );
   }

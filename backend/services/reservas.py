@@ -90,13 +90,13 @@ def create_order(user_id, payload):
             "O pagamento foi recusado na simulação. Nenhum assento foi reservado.",
         )
 
-    with store.lock:
+    with store.transaction():
         store.active_reservations()
-        occupied = store.occupied_seats[session_id]
+        occupied = store.occupied_seats_for(session_id)
         reservation_id = payload.get("reservation_id")
         own_reservation = None
         if reservation_id:
-            own_reservation = store.reservations.get(reservation_id)
+            own_reservation = store.get_reservation(reservation_id)
             if (
                 own_reservation is None
                 or own_reservation["user_id"] != user_id
@@ -144,7 +144,6 @@ def create_order(user_id, payload):
             )
 
         order_id = store.next_order_id
-        store.next_order_id += 1
         reference = f"CM-{secrets.token_hex(4).upper()}"
         order = {
             "order": {
@@ -173,10 +172,10 @@ def create_order(user_id, payload):
                 "total": total_cents / 100,
             },
         }
-        store.occupied_seats[session_id].update(seats)
+        store.add_occupied_seats(session_id, seats)
         if reservation_id:
-            store.reservations.pop(reservation_id, None)
-        store.orders[order_id] = order
+            store.delete_reservation(reservation_id)
+        store.add_order(order_id, user_id, order)
         return public_order(order)
 
 
@@ -204,12 +203,12 @@ def reserve_seats(user_id, payload):
     if len(set(seats)) != len(seats):
         raise ApiError(400, "duplicate_seat", "Não é possível reservar um assento duas vezes.")
 
-    with store.lock:
+    with store.transaction():
         store.active_reservations()
-        occupied = store.occupied_seats[session_id]
+        occupied = store.occupied_seats_for(session_id)
         held_seats = {
             seat
-            for reservation in store.reservations.values()
+            for reservation in store.active_reservations()
             if reservation["session_id"] == session_id
             for seat in reservation["seats"]
         }
@@ -223,14 +222,14 @@ def reserve_seats(user_id, payload):
 
         reservation_id = f"RV-{secrets.token_hex(4).upper()}"
         expires_at = now_utc() + timedelta(minutes=10)
-        store.reservations[reservation_id] = {
+        store.add_reservation({
             "id": reservation_id,
             "user_id": user_id,
             "session_id": session_id,
             "seats": seats,
             "status": "reserved",
             "expires_at": expires_at,
-        }
+        })
         return {
             "reservation_id": reservation_id,
             "session_id": session_id,
@@ -246,21 +245,13 @@ def public_order(order):
 
 def user_orders(user_id):
     store = get_store()
-    with store.lock:
-        store.active_reservations()
-        return [
-            public_order(order)
-            for order in sorted(
-                store.orders.values(),
-                key=lambda value: value["order"]["created_at"],
-                reverse=True,
-            )
-            if order["user_id"] == user_id
-        ]
+    return sorted(
+        (public_order(order) for order in store.orders_for_user(user_id)),
+        key=lambda value: value["order"]["created_at"],
+        reverse=True,
+    )
 
 
 def get_user_order(user_id, order_id):
-    order = get_store().orders.get(order_id)
-    if order is None or order["user_id"] != user_id:
-        return None
-    return public_order(order)
+    order = get_store().order_for_user(user_id, order_id)
+    return public_order(order) if order else None

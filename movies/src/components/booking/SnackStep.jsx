@@ -1,12 +1,11 @@
-import { SNACKS } from "../../data/cinemaData";
 import { formatCurrency, getSnacksTotal } from "../../utils/booking";
 import { QuantityControl } from "../ui/QuantityControl";
 import { BookingSteps } from "./BookingSteps";
 
-function SnackGroup({ kind, quantities, onChangeQuantity }) {
+function SnackGroup({ snacks, kind, quantities, onChangeQuantity }) {
   return (
     <div className="snack-list">
-      {SNACKS.filter((snack) => snack.kind === kind).map((snack) => (
+      {snacks.filter((snack) => snack.kind === kind).map((snack) => (
         <article className="snack-item" key={snack.id}>
           <div className="snack-icon" aria-hidden="true">
             {snack.icon}
@@ -31,8 +30,14 @@ function SnackGroup({ kind, quantities, onChangeQuantity }) {
   );
 }
 
-export function SnackStep({ booking, onChangeQuantity, onBack, onContinue }) {
-  const snacksTotal = getSnacksTotal(booking.snacks);
+export function SnackStep({
+  booking,
+  snacks,
+  onChangeQuantity,
+  onBack,
+  onContinue,
+}) {
+  const snacksTotal = getSnacksTotal(booking.snacks, snacks);
 
   return (
     <div className="booking-flow">
@@ -42,12 +47,14 @@ export function SnackStep({ booking, onChangeQuantity, onBack, onContinue }) {
       </p>
       <h3 className="booking-label">Combos para compartilhar</h3>
       <SnackGroup
+        snacks={snacks}
         kind="combo"
         quantities={booking.snacks}
         onChangeQuantity={onChangeQuantity}
       />
       <h3 className="booking-label">Itens avulsos</h3>
       <SnackGroup
+        snacks={snacks}
         kind="item"
         quantities={booking.snacks}
         onChangeQuantity={onChangeQuantity}

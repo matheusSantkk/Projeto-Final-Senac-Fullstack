@@ -10,13 +10,18 @@ import { PaymentSummary } from "./PaymentSummary";
 
 export function PaymentStep({
   booking,
+  session,
+  snacks,
   room,
+  isSubmitting,
+  error,
   onSelectPayment,
   onBack,
   onSubmitOrder,
 }) {
   const grandTotal =
-    getTicketTotal(booking.tickets) + getSnacksTotal(booking.snacks);
+    getTicketTotal(booking.tickets, session.ticket_prices) +
+    getSnacksTotal(booking.snacks, snacks);
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -35,11 +40,17 @@ export function PaymentStep({
     <div className="booking-flow">
       <BookingSteps step={5} />
       <p className="booking-intro">
-        {booking.movie} · {formatDateBr(booking.date)} às {booking.time} ·{" "}
+        {booking.movie} · {formatDateBr(session.date)} às {session.time} ·{" "}
         {room}
       </p>
 
-      <PaymentSummary booking={booking} grandTotal={grandTotal} />
+      <PaymentSummary
+        booking={booking}
+        session={session}
+        snacks={snacks}
+        grandTotal={grandTotal}
+      />
+      {error && <p role="alert">{error}</p>}
 
       <form id="payment-form" onSubmit={handleSubmit}>
         <div className="form-grid">
@@ -72,6 +83,7 @@ export function PaymentStep({
               name="payment"
               value="pix"
               checked={booking.payment === "pix"}
+              disabled={isSubmitting}
               onChange={(event) => onSelectPayment(event.target.value)}
             />{" "}
             Pix demonstrativo
@@ -82,6 +94,7 @@ export function PaymentStep({
               name="payment"
               value="card"
               checked={booking.payment === "card"}
+              disabled={isSubmitting}
               onChange={(event) => onSelectPayment(event.target.value)}
             />{" "}
             Cartão de demonstração
@@ -115,8 +128,14 @@ export function PaymentStep({
           >
             Voltar
           </button>
-          <button className="button button-gold" type="submit">
-            Finalizar pedido · {formatCurrency(grandTotal)}
+          <button
+            className="button button-gold"
+            type="submit"
+            disabled={isSubmitting}
+          >
+            {isSubmitting
+              ? "Processando pedido..."
+              : `Finalizar pedido · ${formatCurrency(grandTotal)}`}
           </button>
         </div>
       </form>

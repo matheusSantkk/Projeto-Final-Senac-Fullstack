@@ -1,23 +1,31 @@
-import { SNACKS } from "../../data/cinemaData";
 import { formatCurrency } from "../../utils/booking";
 
-export function PaymentSummary({ booking, grandTotal }) {
-  const selectedSnacks = SNACKS.filter(
+export function PaymentSummary({ booking, session, snacks, grandTotal }) {
+  const selectedSnacks = snacks.filter(
     (snack) => booking.snacks[snack.id] > 0,
   );
+  const ticketPrices = session.ticket_prices;
 
   return (
     <div className="payment-summary">
       {booking.tickets.full > 0 && (
         <div>
           <span>{booking.tickets.full} × Inteira</span>
-          <strong>{formatCurrency(booking.tickets.full * 32)}</strong>
+          <strong>
+            {formatCurrency(
+              (booking.tickets.full * ticketPrices.full_cents) / 100,
+            )}
+          </strong>
         </div>
       )}
       {booking.tickets.half > 0 && (
         <div>
           <span>{booking.tickets.half} × Meia-entrada</span>
-          <strong>{formatCurrency(booking.tickets.half * 16)}</strong>
+          <strong>
+            {formatCurrency(
+              (booking.tickets.half * ticketPrices.half_cents) / 100,
+            )}
+          </strong>
         </div>
       )}
       <div>

@@ -1,4 +1,3 @@
-import { TICKET_OPTIONS } from "../../data/cinemaData";
 import {
   formatCurrency,
   formatDateBr,
@@ -10,21 +9,36 @@ import { BookingSteps } from "./BookingSteps";
 
 export function TicketStep({
   booking,
+  session,
   onChangeQuantity,
   onBack,
   onContinue,
 }) {
   const ticketCount = getTicketCount(booking.tickets);
-  const ticketTotal = getTicketTotal(booking.tickets);
+  const ticketTotal = getTicketTotal(booking.tickets, session.ticket_prices);
+  const ticketOptions = [
+    {
+      type: "full",
+      title: "Inteira",
+      detail: "Ingresso integral",
+      price: session.ticket_prices.full_cents / 100,
+    },
+    {
+      type: "half",
+      title: "Meia-entrada",
+      detail: "Mediante comprovação na entrada",
+      price: session.ticket_prices.half_cents / 100,
+    },
+  ];
 
   return (
     <div className="booking-flow">
       <BookingSteps step={2} />
       <p className="booking-intro">
-        {booking.movie} · {formatDateBr(booking.date)} às {booking.time}
+        {booking.movie} · {formatDateBr(session.date)} às {session.time}
       </p>
       <div className="ticket-list">
-        {TICKET_OPTIONS.map((ticket) => (
+        {ticketOptions.map((ticket) => (
           <article className="ticket-option" key={ticket.type}>
             <div>
               <h3>{ticket.title}</h3>

@@ -1,3 +1,7 @@
 .venv/
 __pycache__/
 *.py[cod]
+.env
+cinemax.sqlite3
+cinemax.sqlite3-shm
+cinemax.sqlite3-wal

@@ -7,6 +7,8 @@ export function AuthDialog({
   currentUser,
   hasPendingMovie,
   loginSuccessName,
+  error,
+  isLoading,
   onSwitchMode,
   onCompleteLogin,
   onLogout,
@@ -18,14 +20,18 @@ export function AuthDialog({
 
     const formData = new FormData(form);
     const email = String(formData.get("email"));
-    const name = String(formData.get("name") || email.split("@")[0]);
-    onCompleteLogin({ name, email });
+    const name = String(formData.get("name") || "");
+    const password = String(formData.get("password") || "");
+    const confirm_password = String(formData.get("confirm_password") || "");
+    onCompleteLogin({ name, email, password, confirm_password, mode });
   };
 
   if (mode === "entrar") {
     return (
       <LoginForm
         hasPendingMovie={hasPendingMovie}
+        error={error}
+        isLoading={isLoading}
         onSubmit={handleSubmit}
         onSwitchToRegister={() => onSwitchMode("cadastrar")}
       />
@@ -35,6 +41,8 @@ export function AuthDialog({
   if (mode === "cadastrar") {
     return (
       <RegisterForm
+        error={error}
+        isLoading={isLoading}
         onSubmit={handleSubmit}
         onSwitchToLogin={() => onSwitchMode("entrar")}
       />
@@ -46,6 +54,7 @@ export function AuthDialog({
       mode={mode}
       currentUser={currentUser}
       loginSuccessName={loginSuccessName}
+      error={error}
       onSwitchToLogin={() => onSwitchMode("entrar")}
       onLogout={onLogout}
     />

@@ -1,18 +1,28 @@
 import { useMemo } from "react";
-import { SESSION_TIMES } from "../../data/cinemaData";
 import { makeDateOptions } from "../../utils/booking";
 import { BookingSteps } from "./BookingSteps";
 
-export function SessionStep({ selectedDate, room, onSelectDate, onSelectTime }) {
-  const dateOptions = useMemo(() => makeDateOptions(), []);
+export function SessionStep({
+  sessions,
+  selectedDate,
+  isLoading,
+  error,
+  onSelectDate,
+  onSelectSession,
+}) {
+  const dateOptions = useMemo(() => makeDateOptions(sessions), [sessions]);
+  const sessionsForDate = sessions.filter(
+    (session) => session.date === selectedDate,
+  );
 
   return (
     <div className="booking-flow">
       <BookingSteps step={1} />
       <p className="booking-intro">
-        Escolha o dia e o horário da sua sessão.{" "}
-        <span>Programação ilustrativa</span>
+        Escolha o dia e o horário da sessão.
       </p>
+      {error && <p role="alert">{error}</p>}
+      {isLoading && <p>Carregando sessões disponíveis...</p>}
       <h3 className="booking-label">Escolha o dia</h3>
       <div className="date-options">
         {dateOptions.map((date) => {
@@ -32,21 +42,24 @@ export function SessionStep({ selectedDate, room, onSelectDate, onSelectTime }) 
       </div>
       <h3 className="booking-label">Horários disponíveis</h3>
       <div className="session-list">
-        {SESSION_TIMES.map((time) => (
+        {sessionsForDate.map((session) => (
           <button
-            key={time}
+            key={session.id}
             className="session-time"
             type="button"
-            onClick={() => onSelectTime(time)}
+            onClick={() => onSelectSession(session)}
           >
-            {time}
-            <span> · {room}</span>
+            {session.time}
+            <span>
+              {" "}
+              · {session.cinema.name} · {session.room.name}
+            </span>
           </button>
         ))}
       </div>
-      <p className="demo-note">
-        Sessões e disponibilidade são demonstrativas neste protótipo.
-      </p>
+      {!isLoading && !error && !sessionsForDate.length && (
+        <p>Não há sessões disponíveis nesta data.</p>
+      )}
     </div>
   );
 }
