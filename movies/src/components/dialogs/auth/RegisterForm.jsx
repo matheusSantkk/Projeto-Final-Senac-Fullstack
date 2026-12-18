@@ -13,11 +13,13 @@ export function RegisterForm({
       {error && <p role="alert">{error}</p>}
       <form className="auth-form" onSubmit={onSubmit}>
         <label className="form-field full">
-          Seu nome
+          Nome completo
           <input
             name="name"
             autoComplete="name"
-            placeholder="Como podemos chamar você?"
+            placeholder="Nome e sobrenome"
+            pattern="\s*\S+(\s+\S+)+\s*"
+            title="Informe nome e sobrenome."
             required
           />
         </label>
