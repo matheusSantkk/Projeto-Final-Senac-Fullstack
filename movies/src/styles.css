@@ -179,7 +179,7 @@ a {
   inset: 0;
   background-image: var(
     --hero-bg,
-    url("/api/imagem/59b99e4ad4824d212f74f14dc93b787fb565dcf8d1e58918b43e380dbd015182._UR2000,3000_.jpg")
+    url("/imagens/59b99e4ad4824d212f74f14dc93b787fb565dcf8d1e58918b43e380dbd015182._UR2000,3000_.jpg")
   );
   background-size: cover;
   background-position: center 47%;

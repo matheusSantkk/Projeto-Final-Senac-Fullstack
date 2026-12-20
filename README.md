@@ -43,7 +43,7 @@ ou iniciar um servidor de banco de dados separado.
 └── movies/
     ├── package.json           # Scripts e dependências do frontend
     ├── vite.config.js         # Configuração do Vite e proxy /api
-    ├── public/api/            # Imagens locais dos filmes
+    ├── public/imagens/        # Imagens locais dos filmes (fora de /api, que vai para o Flask)
     └── src/                   # Aplicação React, componentes e serviços
 ```
 
