@@ -49,12 +49,21 @@ resolvidos a partir da pasta `backend`.
 | GET | `/api/orders/<id>` ou `/api/pedidos/<id>` | Bearer token |
 | GET | `/api/me/orders`, `/api/meus-pedidos` ou `/api/pedidos` | Bearer token |
 | POST | `/api/pagamentos` | Bearer token |
+| GET | `/api/grupos/<código>` | Bearer token |
+| POST | `/api/grupos/<código>/pagar` | Bearer token |
+| GET | `/api/me/fidelidade` ou `/api/me/loyalty` | Bearer token |
+| POST | `/api/ingressos/validar` | Bearer token |
+| GET | `/api/filmes/<id>/avaliacoes` ou `/api/movies/<id>/reviews` | Público; Bearer opcional |
+| POST | `/api/filmes/<id>/avaliacoes` ou `/api/movies/<id>/reviews` | Bearer token |
 
 O token retornado no cadastro/login deve ser enviado no cabeçalho
 `Authorization: Bearer <access_token>`. O pedido envia `session_id`, contagens
 em `tickets`, lista `seats`, quantidades em `snacks` e `payment_method`
-(`pix`, `card` ou `cash`). A API calcula os valores; o frontend não deve enviar
-totais como fonte de verdade.
+(`pix`, `card` ou `cash`). Opcionalmente, `points_to_use` aplica desconto com
+pontos de fidelidade e `split_participants` divide a conta em grupo. A API
+calcula os valores; o frontend não deve enviar totais como fonte de verdade.
+Os testes das funcionalidades de grupo, fidelidade, QR Code e avaliações
+ficam em `tests/test_diferenciais.py`.
 
 O pagamento continua simulado. Para testar aprovação/recusa em `/api/pagamentos`,
 envie `method`, `amount_cents` e `simulation` (`approved` ou `refused`). Não

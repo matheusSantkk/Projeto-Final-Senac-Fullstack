@@ -25,12 +25,18 @@ export function getDialogConfig(
       return { title: dialogState.movieTitle, wide: false };
     case "reservations":
       return { title: "Minhas reservas", wide: false };
+    case "group":
+      return { title: "Pagar minha parte do grupo", wide: false };
+    case "validate":
+      return { title: "Validar ingresso na entrada", wide: false };
     case "auth":
       if (dialogState.mode === "entrar") {
         return {
           title: pendingMovie
             ? "Entre para escolher sua sessão"
-            : "Boas-vindas de volta",
+            : dialogState.next?.type === "group"
+              ? "Entre para pagar sua parte"
+              : "Boas-vindas de volta",
           wide: false,
         };
       }

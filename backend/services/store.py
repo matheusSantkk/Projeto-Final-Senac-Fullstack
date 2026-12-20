@@ -23,6 +23,14 @@ def get_store():
     return current_app.config["STORE"]
 
 
+def optional_user():
+    """Usuário do token Bearer, se houver; não exige login."""
+    scheme, separator, token = request.headers.get("Authorization", "").partition(" ")
+    if scheme.lower() != "bearer" or not separator or not token.strip():
+        return None
+    return get_store().user_for_token(token.strip())
+
+
 def require_auth(view):
     @wraps(view)
     def wrapped(*args, **kwargs):

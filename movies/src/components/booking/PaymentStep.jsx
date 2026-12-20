@@ -1,11 +1,15 @@
 import {
-  formatCurrency,
+  POINT_VALUE_CENTS,
+  formatCents,
   formatDateBr,
   getSnacksTotal,
+  getTicketCount,
   getTicketTotal,
+  splitAmount,
 } from "../../utils/booking";
 import { BookingSteps } from "./BookingSteps";
 import { CardFields } from "./CardFields";
+import { LoyaltyOption, SplitOption } from "./PaymentExtras";
 import { PaymentSummary } from "./PaymentSummary";
 
 export function PaymentStep({
@@ -16,12 +20,22 @@ export function PaymentStep({
   isSubmitting,
   error,
   onSelectPayment,
+  onUpdateBooking,
   onBack,
   onSubmitOrder,
 }) {
   const grandTotal =
     getTicketTotal(booking.tickets, session.ticket_prices) +
     getSnacksTotal(booking.snacks, snacks);
+  const totalCents = Math.round(grandTotal * 100);
+  const maxUsablePoints = Math.floor(totalCents / POINT_VALUE_CENTS);
+  const pointsUsed = Math.min(booking.pointsToUse, maxUsablePoints);
+  const discountCents = pointsUsed * POINT_VALUE_CENTS;
+  const amountDueCents = totalCents - discountCents;
+  const ticketCount = getTicketCount(booking.tickets);
+  const participants = Math.min(booking.splitParticipants, ticketCount) || 1;
+  const shares = splitAmount(amountDueCents, participants);
+  const payNowCents = shares[0];
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -49,6 +63,11 @@ export function PaymentStep({
         session={session}
         snacks={snacks}
         grandTotal={grandTotal}
+        discountCents={discountCents}
+        pointsUsed={pointsUsed}
+        amountDueCents={amountDueCents}
+        participants={participants}
+        payNowCents={payNowCents}
       />
       {error && <p role="alert">{error}</p>}
 
@@ -74,6 +93,25 @@ export function PaymentStep({
             />
           </label>
         </div>
+
+        <LoyaltyOption
+          pointsToUse={booking.pointsToUse}
+          maxUsablePoints={maxUsablePoints}
+          disabled={isSubmitting}
+          onChange={(pointsToUse) =>
+            onUpdateBooking((previous) => ({ ...previous, pointsToUse }))
+          }
+        />
+
+        <SplitOption
+          ticketCount={ticketCount}
+          participants={participants}
+          shares={shares}
+          disabled={isSubmitting}
+          onChange={(splitParticipants) =>
+            onUpdateBooking((previous) => ({ ...previous, splitParticipants }))
+          }
+        />
 
         <fieldset className="payment-methods">
           <legend>Forma de pagamento</legend>
@@ -135,7 +173,9 @@ export function PaymentStep({
           >
             {isSubmitting
               ? "Processando pedido..."
-              : `Finalizar pedido · ${formatCurrency(grandTotal)}`}
+              : participants > 1
+                ? `Pagar minha parte · ${formatCents(payNowCents)}`
+                : `Finalizar pedido · ${formatCents(payNowCents)}`}
           </button>
         </div>
       </form>

@@ -1,13 +1,36 @@
 import re
 import secrets
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
+from services.fidelidade import award_points, validate_points_to_use
+from services.ingressos import ticket_qr_payload
 from services.pagamentos import simulate_payment
 from services.store import ApiError, get_store, now_utc
 
 
 SEAT_PATTERN = re.compile(r"^[A-H][1-8]$")
 TICKET_TYPES = {"full", "half"}
+GROUP_PAYMENT_MINUTES = 30
+
+
+def split_amount(amount_cents, participants):
+    """Divide o valor em partes iguais; os centavos que sobram ficam na 1ª parte."""
+    share, remainder = divmod(amount_cents, participants)
+    return [share + remainder] + [share] * (participants - 1)
+
+
+def parse_split(raw_split, ticket_count):
+    if raw_split in (None, 0, 1):
+        return 1
+    if isinstance(raw_split, bool) or not isinstance(raw_split, int):
+        raise ApiError(400, "invalid_split", "Informe em quantas pessoas a conta será dividida.")
+    if not 2 <= raw_split <= ticket_count:
+        raise ApiError(
+            400,
+            "invalid_split",
+            "A conta pode ser dividida entre 2 pessoas e o número de ingressos.",
+        )
+    return raw_split
 
 
 def create_order(user_id, payload):
@@ -65,6 +88,7 @@ def create_order(user_id, payload):
 
     payment_method = payload.get("payment_method", payload.get("payment"))
     payment_result = payload.get("payment_simulation", "approved")
+    participants = parse_split(payload.get("split_participants"), ticket_count)
     ticket_prices = session["ticket_prices"]
     ticket_total_cents = (
         tickets["full"] * ticket_prices["full_cents"]
@@ -82,7 +106,12 @@ def create_order(user_id, payload):
     ]
     snack_total_cents = sum(item["subtotal_cents"] for item in snack_items)
     total_cents = ticket_total_cents + snack_total_cents
-    payment = simulate_payment(payment_method, total_cents, payment_result)
+    points_used, discount_cents = validate_points_to_use(
+        store, user_id, payload.get("points_to_use"), total_cents
+    )
+    amount_due_cents = total_cents - discount_cents
+    shares = split_amount(amount_due_cents, participants)
+    payment = simulate_payment(payment_method, shares[0], payment_result)
     if payment["status"] == "refused":
         raise ApiError(
             402,
@@ -91,6 +120,8 @@ def create_order(user_id, payload):
         )
 
     with store.transaction():
+        # Revalida o saldo dentro da transação para evitar uso duplo de pontos.
+        validate_points_to_use(store, user_id, points_used, total_cents)
         store.active_reservations()
         occupied = store.occupied_seats_for(session_id)
         reservation_id = payload.get("reservation_id")
@@ -145,12 +176,15 @@ def create_order(user_id, payload):
 
         order_id = store.next_order_id
         reference = f"CM-{secrets.token_hex(4).upper()}"
+        created_at = now_utc()
+        is_group = participants > 1
         order = {
             "order": {
                 "id": order_id,
                 "reference": reference,
-                "status": "confirmed",
-                "created_at": now_utc().isoformat(timespec="seconds"),
+                "status": "awaiting_group" if is_group else "confirmed",
+                "created_at": created_at.isoformat(timespec="seconds"),
+                "checked_in_at": None,
             },
             "user_id": user_id,
             "movie": dict(session["movie"]),
@@ -170,13 +204,74 @@ def create_order(user_id, payload):
                 "snacks_cents": snack_total_cents,
                 "total_cents": total_cents,
                 "total": total_cents / 100,
+                "discount_cents": discount_cents,
+                "amount_due_cents": amount_due_cents,
+                "amount_due": amount_due_cents / 100,
             },
+            "loyalty": {"points_used": points_used, "points_earned": 0},
+            "group": None,
         }
         store.add_occupied_seats(session_id, seats)
         if reservation_id:
             store.delete_reservation(reservation_id)
         store.add_order(order_id, user_id, order)
+        store.add_participant(order_id, user_id)
+
+        if points_used:
+            store.add_points(
+                user_id,
+                -points_used,
+                "redeem",
+                f"Desconto no pedido {reference}",
+                order_id,
+            )
+        order["loyalty"]["points_earned"] = award_points(
+            store, user_id, shares[0], order_id, f"Compra {reference}"
+        )
+
+        if is_group:
+            session_start = (
+                datetime.fromisoformat(session["starts_at"])
+                .astimezone()
+                .astimezone(timezone.utc)
+            )
+            deadline = min(
+                created_at + timedelta(minutes=GROUP_PAYMENT_MINUTES),
+                session_start,
+            )
+            code = f"GR-{secrets.token_hex(3).upper()}"
+            order["group"] = {
+                "code": code,
+                "status": "pending",
+                "participants": participants,
+                "deadline": deadline.isoformat(timespec="seconds"),
+                "shares": [
+                    {
+                        "number": index + 1,
+                        "amount_cents": amount,
+                        "status": "paid" if index == 0 else "pending",
+                        "payer_name": (
+                            payload_user_name(store, user_id) if index == 0 else None
+                        ),
+                    }
+                    for index, amount in enumerate(shares)
+                ],
+            }
+            store.add_group(code, order_id, deadline)
+        store.update_order(order_id, order)
         return public_order(order)
+
+
+def payload_user_name(store, user_id):
+    user = store.user_for_id(user_id)
+    return first_name_and_initial(user["name"]) if user else "Participante"
+
+
+def first_name_and_initial(name):
+    parts = name.split()
+    if len(parts) == 1:
+        return parts[0]
+    return f"{parts[0]} {parts[-1][0]}."
 
 
 def reserve_seats(user_id, payload):
@@ -240,7 +335,9 @@ def reserve_seats(user_id, payload):
 
 
 def public_order(order):
-    return {key: value for key, value in order.items() if key != "user_id"}
+    public = {key: value for key, value in order.items() if key != "user_id"}
+    public["ticket_qr"] = ticket_qr_payload(order["order"]["reference"])
+    return public
 
 
 def user_orders(user_id):

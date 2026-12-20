@@ -7,7 +7,10 @@ from werkzeug.exceptions import HTTPException
 
 from routes.assentos import assentos_bp
 from routes.auth import auth_bp
+from routes.avaliacoes import avaliacoes_bp
+from routes.fidelidade import fidelidade_bp
 from routes.filmes import filmes_bp
+from routes.grupos import grupos_bp
 from routes.pedidos import pedidos_bp
 from routes.produtos import produtos_bp
 from routes.sessoes import sessoes_bp
@@ -101,6 +104,9 @@ def create_app(test_config=None):
         assentos_bp,
         produtos_bp,
         pedidos_bp,
+        grupos_bp,
+        fidelidade_bp,
+        avaliacoes_bp,
     ):
         app.register_blueprint(blueprint, url_prefix="/api")
     return app

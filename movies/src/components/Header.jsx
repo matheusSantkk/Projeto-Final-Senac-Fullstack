@@ -7,6 +7,7 @@ export function Header({
   onOpenAuth,
   onOpenAccount,
   onOpenReservations,
+  onOpenGroup,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -47,6 +48,16 @@ export function Header({
           </a>
           <a href="#reservas" onClick={handleReservationsClick}>
             Minhas Reservas
+          </a>
+          <a
+            href="#grupo"
+            onClick={(event) => {
+              event.preventDefault();
+              setMenuOpen(false);
+              onOpenGroup();
+            }}
+          >
+            Pagar parte do grupo
           </a>
         </nav>
 

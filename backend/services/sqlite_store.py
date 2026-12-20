@@ -77,6 +77,41 @@ class SQLiteStore:
                 ON reservations(session_id, expires_at);
             CREATE INDEX IF NOT EXISTS orders_user
                 ON orders(user_id);
+            CREATE TABLE IF NOT EXISTS order_participants (
+                order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                PRIMARY KEY(order_id, user_id)
+            );
+            CREATE TABLE IF NOT EXISTS order_groups (
+                code TEXT PRIMARY KEY,
+                order_id INTEGER NOT NULL UNIQUE REFERENCES orders(id) ON DELETE CASCADE,
+                deadline TEXT NOT NULL,
+                status TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS order_groups_pending
+                ON order_groups(status, deadline);
+            CREATE TABLE IF NOT EXISTS loyalty_ledger (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                order_id INTEGER REFERENCES orders(id) ON DELETE SET NULL,
+                points INTEGER NOT NULL,
+                kind TEXT NOT NULL,
+                description TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS loyalty_ledger_user
+                ON loyalty_ledger(user_id);
+            CREATE TABLE IF NOT EXISTS reviews (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                movie_id TEXT NOT NULL,
+                rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),
+                text TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                UNIQUE(user_id, movie_id)
+            );
+            CREATE INDEX IF NOT EXISTS reviews_movie
+                ON reviews(movie_id);
             """
         )
 
@@ -193,6 +228,13 @@ class SQLiteStore:
                 ).fetchone()
             )
 
+    def user_for_id(self, user_id):
+        with self.lock:
+            row = self.connection.execute(
+                "SELECT * FROM users WHERE id = ?", (user_id,)
+            ).fetchone()
+        return self._user_from_row(row)
+
     def user_for_email(self, email):
         with self.lock:
             row = self.connection.execute(
@@ -264,6 +306,7 @@ class SQLiteStore:
 
     def active_reservations(self):
         with self.lock:
+            self.expire_groups()
             self.connection.execute(
                 "DELETE FROM reservations WHERE expires_at <= ?",
                 (now_utc().isoformat(timespec="seconds"),),
@@ -309,17 +352,229 @@ class SQLiteStore:
                 (order_id, user_id, json.dumps(order)),
             )
 
+    def update_order(self, order_id, order):
+        with self.lock:
+            self.connection.execute(
+                "UPDATE orders SET data = ? WHERE id = ?",
+                (json.dumps(order), order_id),
+            )
+
+    def get_order(self, order_id):
+        with self.lock:
+            row = self.connection.execute(
+                "SELECT data FROM orders WHERE id = ?", (order_id,)
+            ).fetchone()
+        return json.loads(row["data"]) if row else None
+
+    def order_for_reference(self, reference):
+        with self.lock:
+            row = self.connection.execute(
+                "SELECT data FROM orders "
+                "WHERE json_extract(data, '$.order.reference') = ?",
+                (reference,),
+            ).fetchone()
+        return json.loads(row["data"]) if row else None
+
+    def add_participant(self, order_id, user_id):
+        with self.lock:
+            self.connection.execute(
+                "INSERT OR IGNORE INTO order_participants (order_id, user_id) "
+                "VALUES (?, ?)",
+                (order_id, user_id),
+            )
+
+    def _user_order_rows(self, user_id, extra_where="", params=()):
+        return self.connection.execute(
+            f"""
+            SELECT data FROM orders
+            WHERE (user_id = ? OR id IN (
+                SELECT order_id FROM order_participants WHERE user_id = ?
+            )) {extra_where}
+            """,
+            (user_id, user_id, *params),
+        ).fetchall()
+
     def orders_for_user(self, user_id):
         with self.lock:
-            rows = self.connection.execute(
-                "SELECT data FROM orders WHERE user_id = ?", (user_id,)
-            ).fetchall()
+            self.expire_groups()
+            rows = self._user_order_rows(user_id)
         return [json.loads(row["data"]) for row in rows]
 
     def order_for_user(self, user_id, order_id):
         with self.lock:
+            self.expire_groups()
+            rows = self._user_order_rows(user_id, "AND id = ?", (order_id,))
+        return json.loads(rows[0]["data"]) if rows else None
+
+    # Compra em grupo -------------------------------------------------------
+
+    def add_group(self, code, order_id, deadline):
+        with self.lock:
+            self.connection.execute(
+                "INSERT INTO order_groups (code, order_id, deadline, status) "
+                "VALUES (?, ?, ?, 'pending')",
+                (code, order_id, deadline.isoformat(timespec="seconds")),
+            )
+
+    def group_order_id(self, code):
+        with self.lock:
             row = self.connection.execute(
-                "SELECT data FROM orders WHERE id = ? AND user_id = ?",
-                (order_id, user_id),
+                "SELECT order_id FROM order_groups WHERE code = ?", (code,)
             ).fetchone()
-        return json.loads(row["data"]) if row else None
+        return row["order_id"] if row else None
+
+    def set_group_status(self, code, status):
+        with self.lock:
+            self.connection.execute(
+                "UPDATE order_groups SET status = ? WHERE code = ?",
+                (status, code),
+            )
+
+    def expire_groups(self):
+        """Libera assentos e estorna pontos de grupos que não pagaram a tempo."""
+        with self.lock:
+            self.connection.execute("SAVEPOINT expire_groups")
+            try:
+                due = self.connection.execute(
+                    "SELECT code, order_id FROM order_groups "
+                    "WHERE status = 'pending' AND deadline <= ?",
+                    (now_utc().isoformat(timespec="seconds"),),
+                ).fetchall()
+                for row in due:
+                    order = self.get_order(row["order_id"])
+                    if order is None:
+                        continue
+                    seats = [ticket["seat"] for ticket in order["tickets"]]
+                    self.connection.executemany(
+                        "DELETE FROM occupied_seats WHERE session_id = ? AND seat = ?",
+                        [(order["session"]["id"], seat) for seat in seats],
+                    )
+                    order["order"]["status"] = "expired"
+                    order["group"]["status"] = "expired"
+                    for share in order["group"]["shares"]:
+                        if share["status"] == "paid":
+                            share["status"] = "refunded"
+                    self.update_order(row["order_id"], order)
+                    self.reverse_points_for_order(row["order_id"])
+                    self.set_group_status(row["code"], "expired")
+            except Exception:
+                self.connection.execute("ROLLBACK TO expire_groups")
+                self.connection.execute("RELEASE expire_groups")
+                raise
+            self.connection.execute("RELEASE expire_groups")
+
+    # Fidelidade ------------------------------------------------------------
+
+    def add_points(self, user_id, points, kind, description, order_id=None):
+        if not points:
+            return
+        with self.lock:
+            self.connection.execute(
+                """
+                INSERT INTO loyalty_ledger
+                    (user_id, order_id, points, kind, description, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    user_id,
+                    order_id,
+                    points,
+                    kind,
+                    description,
+                    now_utc().isoformat(timespec="seconds"),
+                ),
+            )
+
+    def points_balance(self, user_id):
+        with self.lock:
+            row = self.connection.execute(
+                "SELECT COALESCE(SUM(points), 0) AS balance "
+                "FROM loyalty_ledger WHERE user_id = ?",
+                (user_id,),
+            ).fetchone()
+        return row["balance"]
+
+    def points_earned_total(self, user_id):
+        """Pontos ganhos em compras válidas (define o nível do cliente)."""
+        with self.lock:
+            row = self.connection.execute(
+                """
+                SELECT COALESCE(SUM(points), 0) AS earned FROM loyalty_ledger
+                WHERE user_id = ? AND kind IN ('earn', 'earn_reversal')
+                """,
+                (user_id,),
+            ).fetchone()
+        return row["earned"]
+
+    def points_history(self, user_id, limit=10):
+        with self.lock:
+            rows = self.connection.execute(
+                """
+                SELECT points, kind, description, order_id, created_at
+                FROM loyalty_ledger WHERE user_id = ?
+                ORDER BY id DESC LIMIT ?
+                """,
+                (user_id, limit),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def reverse_points_for_order(self, order_id):
+        with self.lock:
+            rows = self.connection.execute(
+                """
+                SELECT user_id, kind, SUM(points) AS points FROM loyalty_ledger
+                WHERE order_id = ? AND kind IN ('earn', 'redeem')
+                GROUP BY user_id, kind
+                """,
+                (order_id,),
+            ).fetchall()
+            for row in rows:
+                if not row["points"]:
+                    continue
+                reversal_kind = (
+                    "earn_reversal" if row["kind"] == "earn" else "redeem_reversal"
+                )
+                description = (
+                    "Estorno dos pontos ganhos (grupo não concluído)"
+                    if row["kind"] == "earn"
+                    else "Devolução dos pontos usados (grupo não concluído)"
+                )
+                self.add_points(
+                    row["user_id"], -row["points"], reversal_kind, description, order_id
+                )
+
+    # Avaliações ------------------------------------------------------------
+
+    def save_review(self, user_id, movie_id, rating, text):
+        with self.lock:
+            self.connection.execute(
+                """
+                INSERT INTO reviews (user_id, movie_id, rating, text, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(user_id, movie_id) DO UPDATE SET
+                    rating = excluded.rating,
+                    text = excluded.text,
+                    created_at = excluded.created_at
+                """,
+                (
+                    user_id,
+                    movie_id,
+                    rating,
+                    text,
+                    now_utc().isoformat(timespec="seconds"),
+                ),
+            )
+
+    def reviews_for_movie(self, movie_id):
+        with self.lock:
+            rows = self.connection.execute(
+                """
+                SELECT reviews.id, reviews.user_id, reviews.rating, reviews.text,
+                       reviews.created_at, users.name
+                FROM reviews JOIN users ON users.id = reviews.user_id
+                WHERE reviews.movie_id = ?
+                ORDER BY reviews.created_at DESC, reviews.id DESC
+                """,
+                (movie_id,),
+            ).fetchall()
+        return [dict(row) for row in rows]

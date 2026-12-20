@@ -34,6 +34,8 @@ export function createInitialBooking(movie = "") {
     seats: [],
     snacks: {},
     payment: "pix",
+    pointsToUse: 0,
+    splitParticipants: 1,
   };
 }
 
@@ -52,4 +54,37 @@ export function getSnacksTotal(selectedSnacks, snackCatalog = []) {
     (total, snack) => total + snack.price * (selectedSnacks[snack.id] || 0),
     0,
   );
+}
+
+export const POINT_VALUE_CENTS = 5;
+
+export function formatCents(cents) {
+  return formatCurrency(cents / 100);
+}
+
+/** Espelha a regra do backend: centavos que sobram ficam com quem organiza. */
+export function splitAmount(amountCents, participants) {
+  const share = Math.floor(amountCents / participants);
+  const remainder = amountCents - share * participants;
+  return [share + remainder, ...Array(participants - 1).fill(share)];
+}
+
+export function getGroupLink(code) {
+  return `${window.location.origin}${window.location.pathname}?grupo=${code}`;
+}
+
+export const ORDER_STATUS_LABELS = {
+  confirmed: "Confirmado",
+  awaiting_group: "Aguardando o grupo",
+  used: "Ingresso utilizado",
+  expired: "Expirado — grupo não concluído",
+};
+
+export function formatDateTimeBr(isoDateTime) {
+  return new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(isoDateTime));
 }

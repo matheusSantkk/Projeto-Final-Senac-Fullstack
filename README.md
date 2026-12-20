@@ -160,6 +160,31 @@ origem do frontend em `CORS_ORIGINS`.
    simulações:** não é solicitada nem enviada informação bancária.
 7. A confirmação e o histórico são carregados dos pedidos associados à conta.
 
+### Diferenciais do CineMax
+
+- **Ingresso com QR Code:** a confirmação e **Minhas reservas** exibem um QR
+  Code com o conteúdo `CINEMAX:<referência>`. Em **Validar ingresso
+  (portaria)**, no rodapé, a equipe digita o código lido para registrar a
+  entrada. Cada ingresso só pode ser usado uma vez, e ingressos de grupos ainda
+  não quitados são recusados. Nesta demonstração, qualquer conta logada pode
+  validar ingressos.
+- **Compra em grupo:** com dois ou mais ingressos, o organizador pode dividir a
+  conta entre 2 pessoas e o número de ingressos. Ele paga a primeira parte (que
+  fica com os centavos que sobram da divisão) e recebe um link
+  `/?grupo=GR-XXXXXX`. Cada amigo abre o link, entra na conta e paga a própria
+  parte. Os assentos ficam guardados por até 30 minutos (ou até o início da
+  sessão). Se alguém não pagar a tempo, os assentos são liberados, as partes
+  pagas são marcadas como estornadas e os pontos são devolvidos.
+- **Fidelidade com pontos:** cada real pago gera 1 ponto. Os níveis Bronze
+  (0), Prata (300 pontos ganhos, +10% de bônus) e Ouro (800, +25%) dependem
+  do total já ganho em compras. No pagamento, os pontos podem ser usados como
+  desconto: cada ponto vale R$ 0,05. **Minha conta** mostra o saldo, o nível e o
+  extrato.
+- **Avaliações verificadas:** no detalhe do filme, só quem tem um pedido
+  confirmado ou utilizado daquele filme pode publicar ou editar uma avaliação,
+  exibida com o selo "Ingresso verificado". Os comentários fixos antigos
+  continuam aparecendo como demonstrativos.
+
 A conta é criada pela API. O token de acesso fica em `sessionStorage` do
 navegador e é enviado em chamadas autenticadas. Sair revoga o token no backend.
 Nome e e-mail digitados na etapa de pagamento são usados apenas na confirmação
@@ -176,6 +201,10 @@ exibida naquela sessão; o frontend não os envia ao endpoint de pedidos.
 | Mostrar disponibilidade | `GET /api/sessions/<id>/seats` |
 | Finalizar compra | `POST /api/orders` |
 | Consultar histórico | `GET /api/me/orders` |
+| Saldo e extrato de pontos | `GET /api/me/fidelidade` |
+| Ver e pagar parte do grupo | `GET /api/grupos/<código>`, `POST /api/grupos/<código>/pagar` |
+| Validar ingresso na portaria | `POST /api/ingressos/validar` |
+| Avaliações do filme | `GET` e `POST /api/filmes/<id>/avaliacoes` |
 
 As demais rotas documentadas abaixo também estão disponíveis para clientes,
 mas não são chamadas atualmente pela interface, incluindo os aliases em
@@ -332,8 +361,33 @@ Quando o cliente criou uma reserva temporária antes do pedido, pode incluir o
 pertencer à conta, sessão e assentos informados; pedidos sem esse campo também
 são válidos desde que os assentos estejam livres.
 
-Pedidos pertencem à conta que os criou. Consultar um pedido de outra conta
-retorna `404`.
+Pedidos pertencem à conta que os criou e aos amigos que pagaram uma parte do
+grupo. Consultar um pedido de outra conta retorna `404`.
+
+Campos opcionais do pedido:
+
+- `points_to_use`: pontos de fidelidade usados como desconto (1 ponto =
+  R$ 0,05). O valor é limitado ao total do pedido; um saldo insuficiente retorna
+  `400` (`insufficient_points`).
+- `split_participants`: número de pessoas que dividem a conta (de 2 até o
+  número de ingressos). O pedido fica com status `awaiting_group` e retorna
+  `group.code`, `group.deadline` e as partes em `group.shares`.
+
+A resposta inclui `ticket_qr` (conteúdo do QR Code), `totals.discount_cents`,
+`totals.amount_due_cents` e `loyalty` (`points_used`, `points_earned`). Os
+status possíveis do pedido são `confirmed`, `awaiting_group`, `used` (entrada
+registrada) e `expired` (grupo não concluído a tempo).
+
+### Compra em grupo, fidelidade, ingresso e avaliações
+
+| Método | Rota | Acesso | Descrição |
+| --- | --- | --- | --- |
+| `GET` | `/api/grupos/<código>` | Bearer | Resumo do grupo, partes pagas e se a conta pode pagar. |
+| `POST` | `/api/grupos/<código>/pagar` | Bearer | Paga a próxima parte pendente (`payment_method`, `payment_simulation`). |
+| `GET` | `/api/me/fidelidade` ou `/api/me/loyalty` | Bearer | Saldo, nível, progresso e extrato de pontos. |
+| `POST` | `/api/ingressos/validar` | Bearer | Check-in pelo código `CINEMAX:CM-XXXXXXXX` ou `CM-XXXXXXXX`. |
+| `GET` | `/api/filmes/<id>/avaliacoes` ou `/api/movies/<id>/reviews` | Público (com Bearer, informa se a conta pode avaliar) | Média, avaliações verificadas e comentários demonstrativos. |
+| `POST` | `/api/filmes/<id>/avaliacoes` ou `/api/movies/<id>/reviews` | Bearer | Cria ou atualiza a avaliação (`rating` de 1 a 5, `text` de 3 a 500 caracteres). Retorna `403` para quem não tem ingresso. |
 
 ### Pagamentos simulados
 

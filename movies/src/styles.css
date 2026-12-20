@@ -1582,3 +1582,358 @@ a {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---- Diferenciais: QR Code, grupo, fidelidade e avaliações ---- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.form-field select,
+.form-field textarea {
+  width: 100%;
+  border: 1px solid #414141;
+  border-radius: 4px;
+  padding: 11px 12px;
+  background: #191919;
+  color: var(--white);
+  font: inherit;
+}
+.form-field textarea {
+  resize: vertical;
+}
+
+.extra-option {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #1b1b1b;
+}
+.extra-option legend {
+  padding: 0 6px;
+  color: var(--gold-light);
+  font-weight: 700;
+}
+.extra-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+.extra-check input {
+  margin-top: 4px;
+  accent-color: var(--gold);
+}
+.extra-hint {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.payment-summary .discount-line strong {
+  color: #7fd39b;
+}
+
+.ticket-qr {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 18px 0;
+  padding: 16px;
+  border: 1px dashed rgba(201, 164, 76, 0.45);
+  border-radius: 8px;
+  background: #1b1b1b;
+}
+.ticket-qr-code {
+  flex: none;
+  padding: 6px;
+  border-radius: 6px;
+  background: #fff;
+  line-height: 0;
+}
+.ticket-qr figcaption {
+  display: grid;
+  gap: 6px;
+}
+.ticket-qr figcaption strong {
+  color: var(--gold-light);
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
+}
+.ticket-qr figcaption span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.group-card {
+  display: grid;
+  gap: 10px;
+  font-size: 0.9rem;
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid rgba(201, 164, 76, 0.35);
+  border-radius: 8px;
+  background: #1b1b1b;
+}
+.group-card-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.group-card-heading span {
+  color: var(--muted);
+}
+.group-progress {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #333;
+}
+.group-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--gold), var(--gold-light));
+  transition: width 0.3s ease;
+}
+.group-shares {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.group-shares li {
+  display: grid;
+  grid-template-columns: 1fr auto 90px;
+  gap: 12px;
+  font-size: 0.92rem;
+}
+.group-shares li span:last-child {
+  text-align: right;
+}
+.group-shares .share-paid span:last-child {
+  color: #7fd39b;
+}
+.group-shares .share-pending span:last-child {
+  color: var(--gold-light);
+}
+.group-shares .share-refunded span:last-child {
+  color: var(--dim);
+}
+.group-link,
+.group-search {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.group-link input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #414141;
+  border-radius: 4px;
+  padding: 10px 12px;
+  background: #191919;
+  color: var(--white);
+}
+.group-search .form-field {
+  flex: 1;
+}
+.group-payment {
+  display: grid;
+  gap: 12px;
+}
+
+.saved-reservation-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.status-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: #333;
+  color: var(--muted);
+}
+.status-badge.status-confirmed {
+  background: rgba(127, 211, 155, 0.15);
+  color: #7fd39b;
+}
+.status-badge.status-awaiting_group {
+  background: rgba(201, 164, 76, 0.18);
+  color: var(--gold-light);
+}
+.status-badge.status-expired {
+  background: rgba(230, 110, 110, 0.15);
+  color: #f08f8f;
+}
+.ticket-toggle {
+  justify-self: start;
+  margin-top: 6px;
+}
+
+.loyalty-card {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: linear-gradient(135deg, #2a2418, #1b1b1b 60%);
+}
+.loyalty-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.level-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: #8c5a2b;
+  color: #fff;
+}
+.level-prata .level-badge {
+  background: #b8b8b8;
+  color: #151515;
+}
+.level-ouro .level-badge {
+  background: var(--gold);
+  color: #151515;
+}
+.loyalty-balance {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 4px 0;
+}
+.loyalty-balance strong {
+  font-family: var(--serif);
+  font-size: 2.2rem;
+  color: var(--gold-light);
+}
+.loyalty-balance span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.loyalty-history {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.loyalty-history li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.9rem;
+}
+.loyalty-history small {
+  display: block;
+  color: var(--dim);
+}
+.loyalty-history .positive {
+  color: #7fd39b;
+}
+.loyalty-history .negative {
+  color: #f08f8f;
+}
+
+.verified-badge {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(127, 211, 155, 0.15);
+  color: #7fd39b;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.review-form {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #1b1b1b;
+}
+.star-picker {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.star-picker legend {
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+.star-picker label {
+  position: relative;
+  cursor: pointer;
+  font-size: 1.6rem;
+  color: #555;
+}
+.star-picker label.active {
+  color: var(--gold);
+}
+.star-picker input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  cursor: pointer;
+}
+.star-picker label:focus-within {
+  outline: 2px solid var(--gold-light);
+  outline-offset: 2px;
+}
+
+.validation-result {
+  display: grid;
+  gap: 4px;
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 6px;
+}
+.validation-result.valid {
+  border: 1px solid rgba(127, 211, 155, 0.5);
+  background: rgba(127, 211, 155, 0.1);
+}
+.validation-result.valid strong {
+  color: #7fd39b;
+}
+.validation-result.invalid {
+  border: 1px solid rgba(240, 143, 143, 0.5);
+  background: rgba(240, 143, 143, 0.1);
+  color: #f08f8f;
+}
+
+@media (max-width: 560px) {
+  .ticket-qr,
+  .group-link,
+  .group-search {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ticket-qr {
+    align-items: center;
+    text-align: center;
+  }
+}

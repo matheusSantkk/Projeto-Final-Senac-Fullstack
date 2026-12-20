@@ -1,3 +1,5 @@
+import { LoyaltyCard } from "./LoyaltyCard";
+
 export function AccountStatus({
   mode,
   currentUser,
@@ -10,6 +12,7 @@ export function AccountStatus({
     return (
       <>
         <p id="account-email">Você está conectado como {currentUser.email}.</p>
+        <LoyaltyCard />
         {error && <p role="alert">{error}</p>}
         <button
           className="button button-outline"

@@ -1,6 +1,10 @@
 import { BrandLogo } from "./ui/BrandLogo";
 
-export function Footer({ onOpenReservations }) {
+export function Footer({
+  onOpenReservations,
+  onOpenGroup,
+  onOpenTicketValidation,
+}) {
   const handleReservationsClick = (event) => {
     event.preventDefault();
     onOpenReservations();
@@ -24,6 +28,24 @@ export function Footer({ onOpenReservations }) {
               <a href="#filmes">Filmes em cartaz</a>
               <a href="#reservas" onClick={handleReservationsClick}>
                 Minhas reservas
+              </a>
+              <a
+                href="#grupo"
+                onClick={(event) => {
+                  event.preventDefault();
+                  onOpenGroup();
+                }}
+              >
+                Pagar parte do grupo
+              </a>
+              <a
+                href="#portaria"
+                onClick={(event) => {
+                  event.preventDefault();
+                  onOpenTicketValidation();
+                }}
+              >
+                Validar ingresso (portaria)
               </a>
             </div>
           </div>

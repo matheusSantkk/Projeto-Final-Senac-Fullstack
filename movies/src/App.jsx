@@ -38,6 +38,9 @@ export function App() {
     completeLogin,
     logout,
     confirmOrder,
+    openGroup,
+    openTicketValidation,
+    requestLoginFor,
   } = useCinemaApp();
 
   return (
@@ -49,6 +52,7 @@ export function App() {
         onOpenAuth={openAuth}
         onOpenAccount={openAccount}
         onOpenReservations={openReservations}
+        onOpenGroup={() => openGroup()}
       />
 
       <main>
@@ -68,7 +72,11 @@ export function App() {
         />
       </main>
 
-      <Footer onOpenReservations={openReservations} />
+      <Footer
+        onOpenReservations={openReservations}
+        onOpenGroup={() => openGroup()}
+        onOpenTicketValidation={openTicketValidation}
+      />
 
       <AppDialogs
         dialogState={dialogState}
@@ -86,6 +94,7 @@ export function App() {
         onUpdateBooking={setBooking}
         onBookingStepChange={setBookingStep}
         onConfirmOrder={confirmOrder}
+        onRequestLogin={requestLoginFor}
       />
     </>
   );

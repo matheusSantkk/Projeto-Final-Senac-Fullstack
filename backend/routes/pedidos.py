@@ -1,5 +1,6 @@
 from flask import Blueprint, g, jsonify, request
 
+from services.ingressos import check_in
 from services.pagamentos import simulate_payment
 from services.reservas import create_order, get_user_order, user_orders
 from services.store import ApiError, require_auth
@@ -45,3 +46,10 @@ def simular_pagamento():
         payload.get("simulation", "approved"),
     )
     return jsonify(payment)
+
+
+@pedidos_bp.post("/ingressos/validar")
+@require_auth
+def validar_ingresso():
+    """Check-in na portaria (demonstração: qualquer conta logada pode validar)."""
+    return jsonify(check_in(request.get_json(silent=True)))

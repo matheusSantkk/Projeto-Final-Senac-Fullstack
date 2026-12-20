@@ -51,3 +51,40 @@ export async function fetchOrders() {
   const { data } = await api.get("/me/orders");
   return data;
 }
+
+export async function fetchLoyalty() {
+  const { data } = await api.get("/me/fidelidade");
+  return data;
+}
+
+export async function fetchGroup(code) {
+  const { data } = await api.get(`/grupos/${encodeURIComponent(code)}`);
+  return data;
+}
+
+export async function payGroupShare(code, paymentMethod) {
+  const { data } = await api.post(`/grupos/${encodeURIComponent(code)}/pagar`, {
+    payment_method: paymentMethod,
+  });
+  return data;
+}
+
+export async function validateTicket(code) {
+  const { data } = await api.post("/ingressos/validar", { code });
+  return data;
+}
+
+export async function fetchReviews(movieId) {
+  const { data } = await api.get(
+    `/filmes/${encodeURIComponent(movieId)}/avaliacoes`,
+  );
+  return data;
+}
+
+export async function submitReview(movieId, review) {
+  const { data } = await api.post(
+    `/filmes/${encodeURIComponent(movieId)}/avaliacoes`,
+    review,
+  );
+  return data;
+}

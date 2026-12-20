@@ -179,6 +179,11 @@ export function BookingFlowDialog({
         seats: booking.seats,
         snacks: booking.snacks,
         payment_method: booking.payment,
+        points_to_use: booking.pointsToUse,
+        split_participants: Math.min(
+          booking.splitParticipants,
+          getTicketCount(booking.tickets),
+        ),
       });
       const purchasedSnacks =
         result.snacks
@@ -193,14 +198,7 @@ export function BookingFlowDialog({
         .filter(Boolean)
         .join(" e ");
       onConfirmOrder({
-        reservation: {
-          movie: result.movie.title,
-          date: result.session.date,
-          time: result.session.time,
-          seats: result.tickets.map((ticket) => ticket.seat),
-          total: result.totals.total,
-          reference: result.order.reference,
-        },
+        order: result,
         email: customerEmail,
         name: customerName,
         purchasedSnacks,
@@ -295,6 +293,7 @@ export function BookingFlowDialog({
           onSelectPayment={(payment) =>
             onUpdateBooking((previous) => ({ ...previous, payment }))
           }
+          onUpdateBooking={onUpdateBooking}
           onBack={() => onStepChange(4)}
           onSubmitOrder={handleSubmitOrder}
         />

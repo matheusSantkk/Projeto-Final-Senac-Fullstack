@@ -2,8 +2,10 @@ import { getDialogConfig } from "../../utils/dialogConfig";
 import { Dialog } from "../Dialog";
 import { AuthDialog } from "./AuthDialog";
 import { BookingFlowDialog } from "./BookingFlowDialog";
+import { GroupPaymentDialog } from "./GroupPaymentDialog";
 import { MovieDetailsDialog } from "./MovieDetailsDialog";
 import { ReservationsDialog } from "./ReservationsDialog";
+import { TicketValidationDialog } from "./TicketValidationDialog";
 
 export function AppDialogs({
   dialogState,
@@ -23,6 +25,7 @@ export function AppDialogs({
   onUpdateBooking,
   onBookingStepChange,
   onConfirmOrder,
+  onRequestLogin,
 }) {
   const { title, wide } = getDialogConfig(
     dialogState,
@@ -41,12 +44,29 @@ export function AppDialogs({
       {dialogState?.type === "details" && (
         <MovieDetailsDialog
           movie={moviesByTitle[dialogState.movieTitle]}
+          currentUser={currentUser}
           onSelectSessions={onStartBooking}
         />
       )}
 
       {dialogState?.type === "reservations" && (
         <ReservationsDialog currentUser={currentUser} />
+      )}
+
+      {dialogState?.type === "group" && (
+        <GroupPaymentDialog
+          key={dialogState.code || "group"}
+          initialCode={dialogState.code}
+          currentUser={currentUser}
+          onRequestLogin={() => onRequestLogin(dialogState)}
+        />
+      )}
+
+      {dialogState?.type === "validate" && (
+        <TicketValidationDialog
+          currentUser={currentUser}
+          onRequestLogin={() => onRequestLogin(dialogState)}
+        />
       )}
 
       {dialogState?.type === "auth" && (

@@ -8,12 +8,29 @@ import {
 } from "../services/cinemaService";
 import { createInitialBooking } from "../utils/booking";
 
+function readGroupCodeFromUrl() {
+  const code = new URLSearchParams(window.location.search).get("grupo");
+  return code ? code.trim().toUpperCase() : "";
+}
+
 export function useCinemaApp() {
   const [currentUser, setCurrentUser] = useState(null);
   const [authError, setAuthError] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
   const [pendingMovie, setPendingMovie] = useState("");
-  const [dialogState, setDialogState] = useState(null);
+  const [dialogState, setDialogState] = useState(() => {
+    const code = readGroupCodeFromUrl();
+    return code ? { type: "group", code } : null;
+  });
+  const [pendingGroupCode, setPendingGroupCode] = useState("");
+
+  useEffect(() => {
+    // Remove ?grupo= da barra de endereço depois de abrir o pagamento do grupo.
+    if (!readGroupCodeFromUrl()) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("grupo");
+    window.history.replaceState(null, "", url);
+  }, []);
   const [booking, setBooking] = useState(() => createInitialBooking());
   const [bookingStep, setBookingStep] = useState(1);
   const [orderConfirmation, setOrderConfirmation] = useState(null);
@@ -36,6 +53,24 @@ export function useCinemaApp() {
   const closeDialog = useCallback(() => {
     setDialogState(null);
     setPendingMovie("");
+    setPendingGroupCode("");
+  }, []);
+
+  const openGroup = useCallback((code = "") => {
+    setDialogState({ type: "group", code });
+  }, []);
+
+  const openTicketValidation = useCallback(() => {
+    setDialogState({ type: "validate" });
+  }, []);
+
+  const requestLoginFor = useCallback((nextDialog) => {
+    setAuthError("");
+    setPendingMovie("");
+    setPendingGroupCode(
+      nextDialog.type === "group" ? nextDialog.code || "" : "",
+    );
+    setDialogState({ type: "auth", mode: "entrar", next: nextDialog });
   }, []);
 
   const startBooking = useCallback(
@@ -73,7 +108,7 @@ export function useCinemaApp() {
 
   const switchAuthMode = useCallback((mode) => {
     setAuthError("");
-    setDialogState({ type: "auth", mode });
+    setDialogState((previous) => ({ type: "auth", mode, next: previous?.next }));
   }, []);
 
   const completeLogin = useCallback(
@@ -93,6 +128,15 @@ export function useCinemaApp() {
           startBooking(movie, user);
           return;
         }
+        if (dialogState?.next) {
+          setDialogState(
+            dialogState.next.type === "group"
+              ? { type: "group", code: pendingGroupCode }
+              : dialogState.next,
+          );
+          setPendingGroupCode("");
+          return;
+        }
         setDialogState({
           type: "auth",
           mode: "login-success",
@@ -104,7 +148,7 @@ export function useCinemaApp() {
         setAuthLoading(false);
       }
     },
-    [pendingMovie, startBooking],
+    [dialogState, pendingGroupCode, pendingMovie, startBooking],
   );
 
   const logout = useCallback(async () => {
@@ -145,5 +189,8 @@ export function useCinemaApp() {
     completeLogin,
     logout,
     confirmOrder,
+    openGroup,
+    openTicketValidation,
+    requestLoginFor,
   };
 }
