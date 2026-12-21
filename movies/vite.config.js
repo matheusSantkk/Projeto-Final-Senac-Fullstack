@@ -6,12 +6,14 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      "/api": "http://127.0.0.1:5000",
+      // As imagens de /api/imagem ficam em public/; o resto de /api vai para o Flask.
+      "^/api/(?!imagem/)": "http://127.0.0.1:5000",
     },
   },
   preview: {
     proxy: {
-      "/api": "http://127.0.0.1:5000",
+      // As imagens de /api/imagem ficam em public/; o resto de /api vai para o Flask.
+      "^/api/(?!imagem/)": "http://127.0.0.1:5000",
     },
   },
 })
