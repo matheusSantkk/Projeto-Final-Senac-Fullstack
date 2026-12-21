@@ -6,12 +6,14 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      "/api": "http://127.0.0.1:5000",
+      // Imagens em public/api/imagem são servidas pelo próprio Vite
+      "^/api/(?!imagem/)": "http://127.0.0.1:5000",
     },
   },
   preview: {
     proxy: {
-      "/api": "http://127.0.0.1:5000",
+      // Imagens em public/api/imagem são servidas pelo próprio Vite
+      "^/api/(?!imagem/)": "http://127.0.0.1:5000",
     },
   },
 })
